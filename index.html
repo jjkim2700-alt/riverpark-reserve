@@ -135,7 +135,7 @@
 
     .notice {
       background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 14px;
-      border-radius: 6px; font-size: 0.85rem; color: #1e3a8a; margin-bottom: 16px;
+      border-radius: 6px; font-size: 0.84rem; color: #1e3a8a; margin-bottom: 14px; line-height: 1.55;
     }
     .notice-urgent { background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; }
     .notice-disabled { background: #fef3c7; border-left: 4px solid #d97706; color: #92400e; }
@@ -155,7 +155,7 @@
 
     .cal-legend {
       display: flex; gap: 12px; justify-content: center; font-size: 0.78rem;
-      color: var(--muted); margin-bottom: 14px;
+      color: var(--muted); margin-bottom: 14px; flex-wrap: wrap;
     }
     .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
     .dot-avail { background: #d1fae5; border: 1px solid #059669; }
@@ -170,7 +170,7 @@
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
     }
-    .cal-room-title { font-size: 0.96rem; font-weight: 800; color: var(--primary); }
+    .cal-room-title { font-size: 0.95rem; font-weight: 800; color: var(--primary); }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .cal-dow { font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
     .cal-dow.sun { color: #dc2626; }
@@ -227,6 +227,32 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* 커스텀 안내 팝업 모달 */
+    #popup-modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center;
+      z-index: 10000; padding: 20px;
+    }
+    .popup-box {
+      background: #fff; border-radius: 16px; width: 100%; max-width: 400px;
+      padding: 22px 20px 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+      animation: fadeIn 0.18s ease-out;
+    }
+    .popup-title {
+      font-size: 1.08rem; font-weight: 800; color: var(--primary);
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .popup-title.warn { color: #b91c1c; }
+    .popup-body {
+      font-size: 0.92rem; color: #374151; white-space: pre-wrap;
+      line-height: 1.6; margin-bottom: 18px; max-height: 60vh; overflow-y: auto;
+    }
+    .popup-btn {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: var(--primary); color: #fff; font-size: 0.96rem;
+      font-weight: 700; cursor: pointer;
+    }
+
     .footer-info { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 24px; }
   </style>
 </head>
@@ -235,6 +261,15 @@
 <div id="loading">
   <div class="spinner"></div>
   <div style="font-size:0.9rem; font-weight:600; color:#1b365d;">처리 중입니다...</div>
+</div>
+
+<!-- 커스텀 안내 팝업 -->
+<div id="popup-modal" onclick="if(event.target===this) closePopup()">
+  <div class="popup-box">
+    <div id="popup-title" class="popup-title">안내</div>
+    <div id="popup-body" class="popup-body"></div>
+    <button class="popup-btn" onclick="closePopup()">확인</button>
+  </div>
 </div>
 
 <header>
@@ -307,7 +342,7 @@
           <div class="menu-icon">🏠</div>
           <div>
             <div class="menu-title">5. 게스트하우스 예약 / 취소</div>
-            <div class="menu-desc" id="home-gh-desc">큰방 · 작은방 실시간 달력 잔여현황 확인</div>
+            <div class="menu-desc" id="home-gh-desc">큰방(3만원) · 작은방(2만원) 실시간 달력 확인</div>
           </div>
         </div>
         <div class="menu-arrow">›</div>
@@ -568,7 +603,9 @@
       </div>
 
       <div class="notice">
-        아래 <strong>큰방 / 작은방 달력</strong>에서 예약 가능한 날짜(초록색)를 눌러 선택한 뒤 신청해 주세요.
+        • <strong>이용요금:</strong> 큰방 <strong>30,000원</strong> / 작은방 <strong>20,000원</strong><br>
+        • <strong>입금기한:</strong> 예약일 <strong>7일 전까지</strong> 입금 완료 (확인 후 <strong>관리소 확정</strong> 표기)<br>
+        • <strong>취소·위약금:</strong> 예약일 <strong>7일 이내</strong>부터 예약확정(앱 취소 불가, 관리소 연락 필수) / <strong>7일 이내 50% · 3일 이내 100%</strong>
       </div>
 
       <div class="tab-group">
@@ -590,7 +627,7 @@
 
       <div class="cal-box">
         <div class="cal-box-header">
-          <span class="cal-room-title">🏡 큰방 예약현황</span>
+          <span class="cal-room-title">🏡 큰방 (30,000원)</span>
           <span id="gh-badge-large" class="badge badge-open">운영중</span>
         </div>
         <div id="cal-large"></div>
@@ -598,7 +635,7 @@
 
       <div class="cal-box">
         <div class="cal-box-header">
-          <span class="cal-room-title">🛏️ 작은방 예약현황</span>
+          <span class="cal-room-title">🛏️ 작은방 (20,000원)</span>
           <span id="gh-badge-small" class="badge badge-open">운영중</span>
         </div>
         <div id="cal-small"></div>
@@ -609,8 +646,8 @@
           <div class="form-group">
             <label>선택 객실</label>
             <select id="gh-room" onchange="renderGuestHouseCalendars()">
-              <option value="큰방">큰방</option>
-              <option value="작은방">작은방</option>
+              <option value="큰방">큰방 (30,000원)</option>
+              <option value="작은방">작은방 (20,000원)</option>
             </select>
           </div>
           <div class="form-group">
@@ -659,7 +696,7 @@
 
       <div class="notice">
         온라인으로 차량 등록·변경·삭제를 신청하시면 관리사무소에서 확인 후 <strong>차량 스티커를 미리 준비</strong>해 드립니다.<br>
-        <strong>익일 관리사무소에서 수령</strong>만 하시면 됩니다.
+        <strong>관리사무소에 방문하여 스티커 수령 및 기존 스티커 반납</strong>을 진행해 주세요.
       </div>
 
       <div class="form-group">
@@ -779,9 +816,6 @@
   let ghViewYear = new Date().getFullYear();
   let ghViewMonth = new Date().getMonth();
 
-  /**
-   * Google Apps Script JSON API 공통 호출 함수
-   */
   async function callGasApi(action, payload = {}) {
     const res = await fetch(GAS_API_URL, {
       method: 'POST',
@@ -800,6 +834,37 @@
 
   function showLoading(show) {
     document.getElementById('loading').style.display = show ? 'flex' : 'none';
+  }
+
+  function showPopup(title, body, isWarn = false) {
+    const titleEl = document.getElementById('popup-title');
+    titleEl.innerText = title || '안내';
+    titleEl.className = 'popup-title' + (isWarn ? ' warn' : '');
+    document.getElementById('popup-body').innerText = body || '';
+    document.getElementById('popup-modal').style.display = 'flex';
+  }
+
+  function closePopup() {
+    document.getElementById('popup-modal').style.display = 'none';
+  }
+
+  function formatClientPopup(code, vars) {
+    const popups = (dashboardData && dashboardData.popups) || {};
+    const tpl = popups[code] || { title: '안내', body: '' };
+    let title = tpl.title || '안내';
+    let body = tpl.body || '';
+    Object.keys(vars || {}).forEach(k => {
+      const reg = new RegExp('\\{' + k + '\\}', 'g');
+      title = title.replace(reg, vars[k] || '');
+      body = body.replace(reg, vars[k] || '');
+    });
+    return { title, body };
+  }
+
+  function calcDiffDaysClient(fromDateStr, toDateStr) {
+    const d1 = new Date(fromDateStr + 'T00:00:00+09:00');
+    const d2 = new Date(toDateStr + 'T00:00:00+09:00');
+    return Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
   }
 
   function openView(viewId) {
@@ -826,7 +891,7 @@
       }
       updateAllUI();
     } catch (err) {
-      alert('데이터를 불러오지 못했습니다: ' + err.message);
+      showPopup('연결 오류', '데이터를 불러오지 못했습니다: ' + err.message, true);
     } finally {
       showLoading(false);
     }
@@ -865,7 +930,7 @@
 
     const ghSvc = svc['게스트하우스'] || { enabled: false, rooms: {} };
     document.getElementById('home-gh-desc').innerText = ghSvc.enabled
-      ? '큰방 · 작은방 실시간 달력 잔여현황 확인'
+      ? '큰방(3만원) · 작은방(2만원) 실시간 달력 확인'
       : '현재 시행 준비중입니다';
 
     const carEnabled = !!svc['차량등록'];
@@ -958,13 +1023,13 @@
     showLoading(true);
     try {
       const res = await callGasApi(studyMode === 'apply' ? 'submitProgram' : 'cancelProgram', payload);
-      alert(res.message);
+      showPopup(res.success ? '처리 완료' : '안내', res.message, !res.success);
       if (res.success) {
         ['study-dong','study-ho','study-name','study-phone'].forEach(id => document.getElementById(id).value = '');
         await loadDashboard();
       }
     } catch (err) {
-      alert('오류: ' + err.message);
+      showPopup('오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1012,13 +1077,13 @@
     showLoading(true);
     try {
       const res = await callGasApi(gymMode === 'apply' ? 'submitProgram' : 'cancelProgram', payload);
-      alert(res.message);
+      showPopup(res.success ? '처리 완료' : '안내', res.message, !res.success);
       if (res.success) {
         ['gym-dong','gym-ho','gym-name','gym-phone'].forEach(id => document.getElementById(id).value = '');
         await loadDashboard();
       }
     } catch (err) {
-      alert('오류: ' + err.message);
+      showPopup('오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1095,13 +1160,13 @@
     showLoading(true);
     try {
       const res = await callGasApi(fitnessMode === 'apply' ? 'submitProgram' : 'cancelProgram', payload);
-      alert(res.message);
+      showPopup(res.success ? '처리 완료' : '안내', res.message, !res.success);
       if (res.success) {
         ['fit-dong','fit-ho','fit-name','fit-phone'].forEach(id => document.getElementById(id).value = '');
         await loadDashboard();
       }
     } catch (err) {
-      alert('오류: ' + err.message);
+      showPopup('오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1202,6 +1267,19 @@
     container.innerHTML = html;
   }
   function pickGuestHouseDate(roomName, dateStr) {
+    // 취소 모드에서 D-7 이내 날짜 클릭 시 즉시 안내 팝업 표시
+    if (ghMode === 'cancel' && dashboardData && dashboardData.todayStr) {
+      const diffDays = calcDiffDaysClient(dashboardData.todayStr, dateStr);
+      if (diffDays <= 7) {
+        const p = formatClientPopup('GH_CANCEL_BLOCKED', {
+          room: roomName,
+          date: dateStr,
+          officePhone: dashboardData.officePhone || '043-716-2320'
+        });
+        showPopup(p.title, p.body, true);
+        return;
+      }
+    }
     document.getElementById('gh-room').value = roomName;
     document.getElementById('gh-date').value = dateStr;
     renderGuestHouseCalendars();
@@ -1217,19 +1295,19 @@
       phone: document.getElementById('gh-phone').value
     };
     if (!payload.reserveDate) {
-      alert(ghMode === 'apply' ? '달력에서 예약 가능한 날짜를 먼저 선택해 주세요.' : '달력에서 취소할 예약 날짜(마감)를 먼저 선택해 주세요.');
+      showPopup('날짜 선택 필요', ghMode === 'apply' ? '달력에서 예약 가능한 날짜를 먼저 선택해 주세요.' : '달력에서 취소할 예약 날짜(마감)를 먼저 선택해 주세요.', true);
       return;
     }
     showLoading(true);
     try {
       const res = await callGasApi(ghMode === 'apply' ? 'submitGuestHouse' : 'cancelGuestHouse', payload);
-      alert(res.message);
+      showPopup(res.popupTitle || (res.success ? '처리 완료' : '안내'), res.message, !res.success);
       if (res.success) {
         ['gh-date','gh-dong','gh-ho','gh-name','gh-phone'].forEach(id => document.getElementById(id).value = '');
         await loadDashboard();
       }
     } catch (err) {
-      alert('오류: ' + err.message);
+      showPopup('오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1263,12 +1341,12 @@
     showLoading(true);
     try {
       const res = await callGasApi('submitVehicle', payload);
-      alert(res.message);
+      showPopup(res.popupTitle || (res.success ? '접수 완료' : '안내'), res.message, !res.success);
       if (res.success) {
         ['car-dong','car-ho','car-owner','car-phone','car-old','car-new'].forEach(id => document.getElementById(id).value = '');
       }
     } catch (err) {
-      alert('오류: ' + err.message);
+      showPopup('오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1294,13 +1372,13 @@
     showLoading(true);
     try {
       const res = await callGasApi('submitComplaint', payload);
-      alert(res.message);
+      showPopup(res.success ? '접수 완료' : '안내', res.message, !res.success);
       if (res.success) {
         ['comp-dong','comp-ho','comp-phone','comp-content'].forEach(id => document.getElementById(id).value = '');
         await loadDashboard();
       }
     } catch (err) {
-      alert('오류: ' + err.message);
+      showPopup('오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1319,10 +1397,10 @@
     showLoading(true);
     try {
       const res = await callGasApi('getMyApplications', payload);
-      if (!res.success) { alert(res.message); return; }
+      if (!res.success) { showPopup('조회 안내', res.message, true); return; }
       renderMyPageResults(res);
     } catch (err) {
-      alert('조회 오류: ' + err.message);
+      showPopup('조회 오류', err.message, true);
     } finally {
       showLoading(false);
     }
@@ -1356,13 +1434,20 @@
     if (ghList.length === 0) html += `<div class="my-empty">게스트하우스 예약 내역이 없습니다.</div>`;
     else {
       ghList.forEach(g => {
-        const badgeCls = g.action === '취소' ? 'badge-full' : 'badge-open';
+        let badgeCls = 'badge-wait'; // 접수중
+        if (g.status === '관리소 확정') badgeCls = 'badge-open';
+        else if (g.status === '취소완료') badgeCls = 'badge-full';
+
         html += `<div class="my-item">
-          <div class="my-item-top"><span class="my-item-title">${escapeHtml(g.reserveDate)} · ${escapeHtml(g.room)} (${escapeHtml(g.action)})</span><span class="badge ${badgeCls}">${escapeHtml(g.status || g.action)}</span></div>
+          <div class="my-item-top">
+            <span class="my-item-title">${escapeHtml(g.reserveDate)} · ${escapeHtml(g.room)}</span>
+            <span class="badge ${badgeCls}">${escapeHtml(g.status)}</span>
+          </div>
           <div class="my-item-meta">신청자: ${escapeHtml(g.name)} · 접수일시: ${escapeHtml(g.date)}</div>
           <div class="my-badges">
             <span class="badge ${g.paidDone ? 'badge-open' : 'badge-gray'}">입금확인 ${g.paidDone ? '완료' : '대기'}</span>
             <span class="badge ${g.keyDone ? 'badge-open' : 'badge-gray'}">키불출 ${g.keyDone ? '완료' : '대기'}</span>
+            ${g.isLocked ? '<span class="badge badge-full">예약확정기간(취소 시 관리소 문의)</span>' : ''}
           </div>
           ${g.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(g.note)}</div>` : ''}
         </div>`;
