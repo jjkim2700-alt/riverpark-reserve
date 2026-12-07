@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>청주리버파크자이 입주민 통합 관리</title>
+  <style>
+    :root {
+      --primary: #1b365d;
+      --primary-light: #2b4f82;
+      --accent: #0f766e;
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --wait-bg: #fef3c7;
+      --wait-text: #92400e;
+      --open-bg: #d1fae5;
+      --open-text: #065f46;
+      --full-bg: #fee2e2;
+      --full-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.3px; }
+    header p { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+    .container { max-width: 560px; margin: 20px auto; padding: 0 16px; }
+
+    .view { display: none; animation: fadeIn 0.2s ease-in-out; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .menu-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .menu-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+    .menu-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(27,54,93,0.08); }
+    .menu-card.highlight { border: 1.5px solid var(--accent); background: #f0fdfa; }
+    .menu-card.disabled-card { background: #f9fafb; opacity: 0.82; }
+    .menu-left { display: flex; align-items: center; gap: 14px; }
+    .menu-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: #eef2f8; color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.35rem; flex-shrink: 0;
+    }
+    .menu-card.highlight .menu-icon { background: #ccfbf1; color: var(--accent); }
+    .menu-title { font-size: 1.02rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .menu-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .menu-arrow { color: #9ca3af; font-weight: bold; font-size: 1.1rem; }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .btn-home {
+      background: #fff; border: 1px solid var(--border); color: var(--text);
+      padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-refresh {
+      background: transparent; border: none; color: var(--primary);
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--primary); }
+
+    .status-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .status-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .status-row:last-child { margin-bottom: 0; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 20px;
+      font-size: 0.76rem; font-weight: 700;
+    }
+    .badge-wait { background: var(--wait-bg); color: var(--wait-text); }
+    .badge-open { background: var(--open-bg); color: var(--open-text); }
+    .badge-full { background: var(--full-bg); color: var(--full-text); }
+    .badge-gray { background: #e5e7eb; color: #4b5563; }
+    .count-text { font-size: 1rem; font-weight: 700; color: var(--primary); }
+
+    .tab-group { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 10px; border: 1px solid var(--border); background: #f9fafb;
+      border-radius: 8px; font-size: 0.92rem; font-weight: 600; color: var(--muted);
+      cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-btn.cancel-active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+    .form-row { display: flex; gap: 10px; }
+    .form-group { margin-bottom: 14px; flex: 1; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #374151; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+      font-size: 0.95rem; background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27,54,93,0.12); }
+    textarea { resize: vertical; min-height: 100px; }
+
+    .btn-submit {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: var(--primary); color: #fff; font-size: 1rem; font-weight: 700;
+      cursor: pointer; margin-top: 4px; transition: 0.15s;
+    }
+    .btn-submit:hover { background: var(--primary-light); }
+    .btn-submit:disabled { background: #9ca3af; cursor: not-allowed; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-accent { background: var(--accent); }
+    .btn-accent:hover { background: #115e59; }
+
+    .notice {
+      background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 14px;
+      border-radius: 6px; font-size: 0.85rem; color: #1e3a8a; margin-bottom: 16px;
+    }
+    .notice-urgent { background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; }
+    .notice-disabled { background: #fef3c7; border-left: 4px solid #d97706; color: #92400e; }
+    .notice strong { font-weight: 700; }
+
+    /* 게스트하우스 달력 디자인 */
+    .cal-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; margin-bottom: 12px;
+    }
+    .cal-nav-btn {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 12px; font-weight: 700; color: var(--primary); cursor: pointer;
+    }
+    .cal-nav-title { font-size: 1rem; font-weight: 800; color: var(--primary); }
+
+    .cal-legend {
+      display: flex; gap: 12px; justify-content: center; font-size: 0.78rem;
+      color: var(--muted); margin-bottom: 14px;
+    }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .dot-avail { background: #d1fae5; border: 1px solid #059669; }
+    .dot-booked { background: #fee2e2; border: 1px solid #dc2626; }
+    .dot-selected { background: var(--primary); border: 1px solid var(--primary); }
+
+    .cal-box {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      margin-bottom: 14px; background: #fff;
+    }
+    .cal-box-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .cal-room-title { font-size: 0.96rem; font-weight: 800; color: var(--primary); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-dow { font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .cal-dow.sun { color: #dc2626; }
+    .cal-dow.sat { color: #2563eb; }
+    .cal-cell {
+      border-radius: 7px; padding: 5px 2px; min-height: 44px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.8rem; border: 1px solid transparent; user-select: none;
+    }
+    .cal-cell.empty { background: transparent; }
+    .cal-cell.past { background: #f3f4f6; color: #9ca3af; }
+    .cal-cell.avail { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; cursor: pointer; }
+    .cal-cell.avail:hover { background: #d1fae5; border-color: #059669; }
+    .cal-cell.booked { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .cal-cell.booked.cancel-pick { cursor: pointer; }
+    .cal-cell.selected { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
+    .cal-day-num { font-weight: 700; line-height: 1.1; }
+    .cal-day-tag { font-size: 0.65rem; font-weight: 700; margin-top: 2px; }
+
+    .progress-wrap {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .progress-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .progress-title { font-size: 0.9rem; font-weight: 700; color: #166534; }
+    .progress-pct { font-size: 1.4rem; font-weight: 800; color: #15803d; }
+    .progress-bar-bg { width: 100%; height: 12px; background: #dcfce7; border-radius: 999px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: #16a34a; border-radius: 999px; transition: width 0.5s ease; }
+    .progress-sub { font-size: 0.8rem; color: #166534; margin-top: 6px; text-align: right; }
+
+    .my-section-title {
+      font-size: 0.95rem; font-weight: 700; color: var(--primary);
+      margin: 18px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #e5e7eb;
+    }
+    .my-item {
+      background: #f9fafb; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .my-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .my-item-title { font-weight: 700; font-size: 0.95rem; color: var(--text); }
+    .my-item-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .my-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .my-empty { font-size: 0.85rem; color: var(--muted); text-align: center; padding: 14px; background: #f9fafb; border-radius: 8px; }
+
+    #loading {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.75);
+      display: none; align-items: center; justify-content: center; z-index: 9999;
+      flex-direction: column; gap: 10px;
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid #e5e7eb;
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .footer-info { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div style="font-size:0.9rem; font-weight:600; color:#1b365d;">처리 중입니다...</div>
+</div>
+
+<header>
+  <h1>청주리버파크자이</h1>
+  <p>입주민 커뮤니티 · 게스트하우스 · 차량 · 민원 통합 관리</p>
+</header>
+
+<div class="container">
+
+  <!-- ==================== 0. 메인 홈 화면 ==================== -->
+  <div id="view-home" class="view active">
+    <div class="menu-grid">
+      <div class="menu-card highlight" onclick="openView('view-mypage')">
+        <div class="menu-left">
+          <div class="menu-icon">📋</div>
+          <div>
+            <div class="menu-title">마이페이지 (나의 신청내역)</div>
+            <div class="menu-desc">커뮤니티 · 게스트하우스 · 차량 · 민원 한눈에 확인</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" onclick="openStudyView()">
+        <div class="menu-left">
+          <div class="menu-icon">📚</div>
+          <div>
+            <div class="menu-title">1. 독서실 접수 / 취소 (남·여 구분)</div>
+            <div class="menu-desc" id="home-study-desc">실시간 모집 현황 확인 및 신청</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" onclick="openGymView()">
+        <div class="menu-left">
+          <div class="menu-icon">🏋️</div>
+          <div>
+            <div class="menu-title">2. 헬스장 접수 / 취소</div>
+            <div class="menu-desc" id="home-gym-desc">실시간 모집 현황 확인 및 신청</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" onclick="openFitnessView('요가')">
+        <div class="menu-left">
+          <div class="menu-icon">🧘</div>
+          <div>
+            <div class="menu-title">3. 요가 접수 / 취소</div>
+            <div class="menu-desc" id="home-yoga-desc">요일·시간대별 반 선택 신청</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" onclick="openFitnessView('줌바')">
+        <div class="menu-left">
+          <div class="menu-icon">💃</div>
+          <div>
+            <div class="menu-title">4. 줌바 접수 / 취소</div>
+            <div class="menu-desc" id="home-zumba-desc">요일·시간대별 반 선택 신청</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" onclick="openGuestHouseView()">
+        <div class="menu-left">
+          <div class="menu-icon">🏠</div>
+          <div>
+            <div class="menu-title">5. 게스트하우스 예약 / 취소</div>
+            <div class="menu-desc" id="home-gh-desc">큰방 · 작은방 실시간 달력 잔여현황 확인</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" id="home-car-card" onclick="openCarView()">
+        <div class="menu-left">
+          <div class="menu-icon">🚗</div>
+          <div>
+            <div class="menu-title">
+              6. 차량 등록 / 취소
+              <span id="home-car-badge" class="badge badge-gray" style="display:none;">시행 준비중</span>
+            </div>
+            <div class="menu-desc" id="home-car-desc">신규 등록 · 차량 변경 · 기존 차량 삭제</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-card" id="home-comp-card" onclick="openComplaintView()">
+        <div class="menu-left">
+          <div class="menu-icon">🛠️</div>
+          <div>
+            <div class="menu-title">
+              7. 생활민원 접수
+              <span id="home-comp-badge" class="badge badge-gray" style="display:none;">시행 준비중</span>
+            </div>
+            <div class="menu-desc" id="home-comp-desc">고장·수리·불편 접수 (긴급: 관리소 연락)</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+    </div>
+
+    <div class="footer-info">
+      청주리버파크자이 관리사무소 ☎ 043-716-2320
+    </div>
+  </div>
+
+  <!-- ==================== M. 마이페이지 ==================== -->
+  <div id="view-mypage" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+    </div>
+
+    <div class="card">
+      <h2>📋 나의 신청내역 조회</h2>
+      <div class="notice">
+        신청 시 입력하신 <strong>동 · 호수 · 연락처 뒷 4자리</strong>를 입력하시면 독서실, 헬스장, 요가·줌바, 게스트하우스, 차량, 민원 처리현황을 한곳에서 확인할 수 있습니다.
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동</label>
+          <input type="text" id="my-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수</label>
+          <input type="text" id="my-ho" placeholder="예: 1203">
+        </div>
+        <div class="form-group">
+          <label>연락처 뒷 4자리</label>
+          <input type="tel" id="my-phone4" maxlength="4" placeholder="5678">
+        </div>
+      </div>
+
+      <button class="btn-submit btn-accent" onclick="handleMyPageSearch()">내 신청내역 조회하기</button>
+      <div id="my-results" style="display:none; margin-top: 16px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. 독서실 접수 / 취소 ==================== -->
+  <div id="view-study" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+      <button class="btn-refresh" onclick="loadDashboard()">↻ 현황 새로고침</button>
+    </div>
+
+    <div class="card">
+      <h2>📚 독서실 접수 / 취소</h2>
+
+      <div class="tab-group">
+        <button id="study-gender-male" class="tab-btn active" onclick="selectStudyGender('남자')">👨 남자 독서실</button>
+        <button id="study-gender-female" class="tab-btn" onclick="selectStudyGender('여자')">👩 여자 독서실</button>
+      </div>
+
+      <div class="status-box">
+        <div class="status-row">
+          <span id="study-gender-label">남자 독서실 접수 상태</span>
+          <span id="study-badge" class="badge badge-wait">확인중...</span>
+        </div>
+        <div class="status-row">
+          <span>접수 시작일시</span>
+          <strong id="study-start">-</strong>
+        </div>
+        <div class="status-row">
+          <span>실시간 등록 현황</span>
+          <span id="study-count" class="count-text">0 / 0명</span>
+        </div>
+      </div>
+
+      <div class="tab-group">
+        <button id="study-tab-apply" class="tab-btn active" onclick="setStudyMode('apply')">접수하기</button>
+        <button id="study-tab-cancel" class="tab-btn" onclick="setStudyMode('cancel')">취소하기</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동 (숫자만)</label>
+          <input type="text" id="study-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수 (숫자만)</label>
+          <input type="text" id="study-ho" placeholder="예: 1203">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>신청자 성명</label>
+        <input type="text" id="study-name" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label>연락처</label>
+        <input type="tel" id="study-phone" placeholder="010-1234-5678">
+      </div>
+
+      <button id="study-submit-btn" class="btn-submit" onclick="handleStudySubmit()">독서실 접수 신청</button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 헬스장 접수 / 취소 ==================== -->
+  <div id="view-gym" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+      <button class="btn-refresh" onclick="loadDashboard()">↻ 현황 새로고침</button>
+    </div>
+
+    <div class="card">
+      <h2>🏋️ 헬스장 접수 / 취소</h2>
+
+      <div class="status-box">
+        <div class="status-row">
+          <span>접수 상태</span>
+          <span id="gym-badge" class="badge badge-wait">확인중...</span>
+        </div>
+        <div class="status-row">
+          <span>접수 시작일시</span>
+          <strong id="gym-start">-</strong>
+        </div>
+        <div class="status-row">
+          <span>실시간 등록 현황</span>
+          <span id="gym-count" class="count-text">0 / 0명</span>
+        </div>
+      </div>
+
+      <div class="tab-group">
+        <button id="gym-tab-apply" class="tab-btn active" onclick="setGymMode('apply')">접수하기</button>
+        <button id="gym-tab-cancel" class="tab-btn" onclick="setGymMode('cancel')">취소하기</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동 (숫자만)</label>
+          <input type="text" id="gym-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수 (숫자만)</label>
+          <input type="text" id="gym-ho" placeholder="예: 1203">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>신청자 성명</label>
+        <input type="text" id="gym-name" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label>연락처</label>
+        <input type="tel" id="gym-phone" placeholder="010-1234-5678">
+      </div>
+
+      <button id="gym-submit-btn" class="btn-submit" onclick="handleGymSubmit()">헬스장 접수 신청</button>
+    </div>
+  </div>
+
+  <!-- ==================== 3 & 4. 요가 / 줌바 통합 화면 ==================== -->
+  <div id="view-fitness" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+      <button class="btn-refresh" onclick="loadDashboard()">↻ 현황 새로고침</button>
+    </div>
+
+    <div class="card">
+      <h2>🧘 요가 / 줌바 접수 / 취소</h2>
+
+      <div class="tab-group">
+        <button id="fit-prog-yoga" class="tab-btn active" onclick="selectFitnessProgram('요가')">요가</button>
+        <button id="fit-prog-zumba" class="tab-btn" onclick="selectFitnessProgram('줌바')">줌바</button>
+      </div>
+
+      <div class="form-group">
+        <label>수강 반 선택 (요일 · 시간대)</label>
+        <select id="fit-class" onchange="renderFitnessStatus()"></select>
+      </div>
+
+      <div class="status-box">
+        <div class="status-row">
+          <span id="fit-prog-label">선택 반 접수 상태</span>
+          <span id="fit-badge" class="badge badge-wait">확인중...</span>
+        </div>
+        <div class="status-row">
+          <span>접수 시작일시</span>
+          <strong id="fit-start">-</strong>
+        </div>
+        <div class="status-row">
+          <span>선택 반 등록 현황</span>
+          <span id="fit-count" class="count-text">0 / 0명</span>
+        </div>
+      </div>
+
+      <div class="tab-group">
+        <button id="fit-tab-apply" class="tab-btn active" onclick="setFitnessMode('apply')">접수하기</button>
+        <button id="fit-tab-cancel" class="tab-btn" onclick="setFitnessMode('cancel')">취소하기</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동 (숫자만)</label>
+          <input type="text" id="fit-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수 (숫자만)</label>
+          <input type="text" id="fit-ho" placeholder="예: 1203">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>신청자 성명</label>
+        <input type="text" id="fit-name" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label>연락처</label>
+        <input type="tel" id="fit-phone" placeholder="010-1234-5678">
+      </div>
+
+      <button id="fit-submit-btn" class="btn-submit" onclick="handleFitnessSubmit()">접수 신청</button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 게스트하우스 예약 / 취소 ==================== -->
+  <div id="view-guesthouse" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+      <button class="btn-refresh" onclick="loadDashboard()">↻ 현황 새로고침</button>
+    </div>
+
+    <div class="card">
+      <h2>🏠 게스트하우스 예약 / 취소</h2>
+
+      <div id="gh-disabled-notice" class="notice notice-disabled" style="display:none;">
+        <strong>현재 게스트하우스 온라인 예약은 시행 준비 중입니다.</strong>
+      </div>
+
+      <div class="notice">
+        아래 <strong>큰방 / 작은방 달력</strong>에서 예약 가능한 날짜(초록색)를 눌러 선택한 뒤 신청해 주세요.
+      </div>
+
+      <div class="tab-group">
+        <button id="gh-tab-apply" class="tab-btn active" onclick="setGuestHouseMode('apply')">예약하기</button>
+        <button id="gh-tab-cancel" class="tab-btn" onclick="setGuestHouseMode('cancel')">예약 취소하기</button>
+      </div>
+
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="changeGhMonth(-1)">◀ 이전달</button>
+        <span class="cal-nav-title" id="gh-month-title">2026년 12월</span>
+        <button class="cal-nav-btn" onclick="changeGhMonth(1)">다음달 ▶</button>
+      </div>
+
+      <div class="cal-legend">
+        <span><span class="legend-dot dot-avail"></span>예약가능</span>
+        <span><span class="legend-dot dot-booked"></span>예약마감</span>
+        <span><span class="legend-dot dot-selected"></span>선택됨</span>
+      </div>
+
+      <div class="cal-box">
+        <div class="cal-box-header">
+          <span class="cal-room-title">🏡 큰방 예약현황</span>
+          <span id="gh-badge-large" class="badge badge-open">운영중</span>
+        </div>
+        <div id="cal-large"></div>
+      </div>
+
+      <div class="cal-box">
+        <div class="cal-box-header">
+          <span class="cal-room-title">🛏️ 작은방 예약현황</span>
+          <span id="gh-badge-small" class="badge badge-open">운영중</span>
+        </div>
+        <div id="cal-small"></div>
+      </div>
+
+      <div id="gh-form-wrap" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div class="form-row">
+          <div class="form-group">
+            <label>선택 객실</label>
+            <select id="gh-room" onchange="renderGuestHouseCalendars()">
+              <option value="큰방">큰방</option>
+              <option value="작은방">작은방</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>선택 날짜 (달력 클릭)</label>
+            <input type="text" id="gh-date" readonly placeholder="달력에서 날짜 선택" style="background:#f9fafb; font-weight:700; color:var(--primary);">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>동 (숫자만)</label>
+            <input type="text" id="gh-dong" placeholder="예: 101">
+          </div>
+          <div class="form-group">
+            <label>호수 (숫자만)</label>
+            <input type="text" id="gh-ho" placeholder="예: 1203">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>신청자 성명</label>
+          <input type="text" id="gh-name" placeholder="홍길동">
+        </div>
+        <div class="form-group">
+          <label>연락처</label>
+          <input type="tel" id="gh-phone" placeholder="010-1234-5678">
+        </div>
+
+        <button id="gh-submit-btn" class="btn-submit" onclick="handleGuestHouseSubmit()">게스트하우스 예약 신청</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 차량 등록 / 취소 ==================== -->
+  <div id="view-car" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+    </div>
+
+    <div class="card">
+      <h2>🚗 차량 등록 / 취소</h2>
+
+      <div id="car-disabled-notice" class="notice notice-disabled" style="display:none;">
+        <strong>현재 차량 등록 온라인 서비스는 시행 준비 중입니다.</strong><br>
+        시행 개시 전까지는 관리사무소로 직접 방문하여 신청해 주세요.
+      </div>
+
+      <div class="notice">
+        온라인으로 차량 등록·변경·삭제를 신청하시면 관리사무소에서 확인 후 <strong>차량 스티커를 미리 준비</strong>해 드립니다.<br>
+        <strong>익일 관리사무소에서 수령</strong>만 하시면 됩니다.
+      </div>
+
+      <div class="form-group">
+        <label>신청 구분</label>
+        <select id="car-type" onchange="toggleCarFields()">
+          <option value="신규등록">신규 차량 등록</option>
+          <option value="차량변경">차량 변경 (기존 삭제 + 신규 등록)</option>
+          <option value="차량삭제">기존 차량 등록 삭제</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동 (숫자만)</label>
+          <input type="text" id="car-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수 (숫자만)</label>
+          <input type="text" id="car-ho" placeholder="예: 1203">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>차주 (신청자명)</label>
+          <input type="text" id="car-owner" placeholder="홍길동">
+        </div>
+        <div class="form-group">
+          <label>연락처 (마이페이지 조회용)</label>
+          <input type="tel" id="car-phone" placeholder="010-1234-5678">
+        </div>
+      </div>
+
+      <div class="form-group" id="car-old-wrap" style="display:none;">
+        <label>기존 차량번호</label>
+        <input type="text" id="car-old" placeholder="예: 12가3456">
+      </div>
+
+      <div class="form-group" id="car-new-wrap">
+        <label>신규 차량번호</label>
+        <input type="text" id="car-new" placeholder="예: 123나4567">
+      </div>
+
+      <button id="car-submit-btn" class="btn-submit" onclick="handleCarSubmit()">차량 신청 접수</button>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 생활민원 접수 ==================== -->
+  <div id="view-complaint" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+      <button class="btn-refresh" onclick="loadDashboard()">↻ 현황 새로고침</button>
+    </div>
+
+    <div class="card">
+      <h2>🛠️ 생활민원 접수 (고장·수리·불편)</h2>
+
+      <div id="comp-disabled-notice" class="notice notice-disabled" style="display:none;">
+        <strong>현재 생활민원 온라인 접수 서비스는 시행 준비 중입니다.</strong><br>
+        시행 개시 전까지는 관리사무소(043-716-2320)로 연락해 주세요.
+      </div>
+
+      <div class="notice notice-urgent">
+        <strong>🚨 긴급사항은 관리사무소(043-716-2320)로 즉시 연락해 주세요.</strong><br>
+        일반 민원은 접수 후 <strong>익일(평일) 순차적으로 조치</strong>됩니다. 야간 및 주말에는 당직 인원만 근무하여 즉시 조치가 어려울 수 있습니다.
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span class="progress-title">청주리버파크자이 민원 조치율</span>
+          <span class="progress-pct" id="comp-rate">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="comp-bar" style="width: 0%;"></div>
+        </div>
+        <div class="progress-sub" id="comp-sub">전체 0건 중 0건 조치 완료</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동 (숫자만)</label>
+          <input type="text" id="comp-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수 (숫자만)</label>
+          <input type="text" id="comp-ho" placeholder="예: 1203">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>연락처</label>
+        <input type="tel" id="comp-phone" placeholder="010-1234-5678">
+      </div>
+
+      <div class="form-group">
+        <label>불편 / 고장 / 수리 요청 내용</label>
+        <textarea id="comp-content" placeholder="위치와 증상을 구체적으로 적어주시면 더 빠르게 조치할 수 있습니다."></textarea>
+      </div>
+
+      <button id="comp-submit-btn" class="btn-submit" onclick="handleComplaintSubmit()">생활민원 접수하기</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Google Apps Script 웹 앱 주소 (JSON API)
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwJupTh0lpCUa8HKxvXfYdwQBLldzn7g5BW4LuxqpFLeXqVXMGnIC55EPCKYPVIhOn61A/exec';
+
+  let dashboardData = null;
+  let studyGender = '남자';
+  let studyMode = 'apply';
+  let gymMode = 'apply';
+  let fitnessProgram = '요가';
+  let fitnessMode = 'apply';
+  let ghMode = 'apply';
+  let ghViewYear = new Date().getFullYear();
+  let ghViewMonth = new Date().getMonth();
+
+  /**
+   * Google Apps Script JSON API 공통 호출 함수
+   */
+  async function callGasApi(action, payload = {}) {
+    const res = await fetch(GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, payload: payload })
+    });
+    if (!res.ok) {
+      throw new Error('서버 응답 오류 (' + res.status + ')');
+    }
+    return await res.json();
+  }
+
+  window.onload = function() {
+    loadDashboard();
+  };
+
+  function showLoading(show) {
+    document.getElementById('loading').style.display = show ? 'flex' : 'none';
+  }
+
+  function openView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    openView('view-home');
+    loadDashboard();
+  }
+
+  async function loadDashboard() {
+    showLoading(true);
+    try {
+      const res = await callGasApi('getDashboardData');
+      dashboardData = res;
+      if (res.todayStr && !window._ghMonthInit) {
+        const parts = res.todayStr.split('-');
+        ghViewYear = parseInt(parts[0], 10);
+        ghViewMonth = parseInt(parts[1], 10) - 1;
+        window._ghMonthInit = true;
+      }
+      updateAllUI();
+    } catch (err) {
+      alert('데이터를 불러오지 못했습니다: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  function summarizeProgram(list) {
+    if (!list || list.length === 0) return '모집 설정 대기중';
+    if (list.every(c => c.status === 'DISABLED')) return '시행 준비중';
+    const openCnt = list.filter(c => c.status === 'OPEN').length;
+    const totalCur = list.reduce((s, c) => s + c.currentCount, 0);
+    const totalCap = list.reduce((s, c) => s + c.capacity, 0);
+    const label = openCnt > 0 ? `${openCnt}개 반 접수가능` : (list.every(c => c.status === 'FULL') ? '전체 마감' : '접수대기');
+    return `${label} · 총 ${totalCur}/${totalCap}명`;
+  }
+
+  function updateAllUI() {
+    if (!dashboardData) return;
+
+    const stList = dashboardData.programs['독서실'] || [];
+    const gymList = dashboardData.programs['헬스장'] || [];
+    const ygList = dashboardData.programs['요가'] || [];
+    const zbList = dashboardData.programs['줌바'] || [];
+    const cp = dashboardData.complaintStats;
+    const svc = dashboardData.services || {};
+
+    if (stList.length > 0) {
+      const parts = stList.map(item => `${item.className} ${item.currentCount}/${item.capacity}`);
+      document.getElementById('home-study-desc').innerText = parts.join(' · ') + '명';
+    }
+    if (gymList[0]) {
+      document.getElementById('home-gym-desc').innerText =
+        `${statusText(gymList[0].status)} · 현재 ${gymList[0].currentCount}/${gymList[0].capacity}명`;
+    }
+    document.getElementById('home-yoga-desc').innerText = summarizeProgram(ygList);
+    document.getElementById('home-zumba-desc').innerText = summarizeProgram(zbList);
+
+    const ghSvc = svc['게스트하우스'] || { enabled: false, rooms: {} };
+    document.getElementById('home-gh-desc').innerText = ghSvc.enabled
+      ? '큰방 · 작은방 실시간 달력 잔여현황 확인'
+      : '현재 시행 준비중입니다';
+
+    const carEnabled = !!svc['차량등록'];
+    document.getElementById('home-car-card').className = 'menu-card' + (carEnabled ? '' : ' disabled-card');
+    document.getElementById('home-car-badge').style.display = carEnabled ? 'none' : 'inline-block';
+    document.getElementById('home-car-desc').innerText = carEnabled
+      ? '신규 등록 · 차량 변경 · 기존 차량 삭제'
+      : '시행 전입니다 (관리소 오픈 후 이용 가능)';
+
+    const compEnabled = !!svc['생활민원'];
+    document.getElementById('home-comp-card').className = 'menu-card' + (compEnabled ? '' : ' disabled-card');
+    document.getElementById('home-comp-badge').style.display = compEnabled ? 'none' : 'inline-block';
+    document.getElementById('home-comp-desc').innerText = compEnabled
+      ? `현재 민원 조치율 ${cp.rate}% (${cp.done}/${cp.total}건 완료)`
+      : '시행 전입니다 (긴급사항은 관리소 전화)';
+
+    renderStudyStatus();
+    renderGymStatus();
+    populateFitnessClasses();
+    renderFitnessStatus();
+    renderGuestHouseCalendars();
+    renderCarState();
+    renderComplaintState();
+
+    document.getElementById('comp-rate').innerText = cp.rate + '%';
+    document.getElementById('comp-bar').style.width = cp.rate + '%';
+    document.getElementById('comp-sub').innerText = `전체 ${cp.total}건 중 ${cp.done}건 조치 완료`;
+  }
+
+  function statusText(status) {
+    if (status === 'OPEN') return '접수가능';
+    if (status === 'FULL') return '정원마감';
+    if (status === 'DISABLED') return '시행준비중';
+    return '접수대기';
+  }
+
+  function applyBadge(el, status) {
+    el.className = 'badge';
+    if (status === 'OPEN') { el.classList.add('badge-open'); el.innerText = '접수가능'; }
+    else if (status === 'FULL') { el.classList.add('badge-full'); el.innerText = '정원마감'; }
+    else if (status === 'DISABLED') { el.classList.add('badge-gray'); el.innerText = '시행준비중'; }
+    else { el.classList.add('badge-wait'); el.innerText = '접수대기'; }
+  }
+
+  /* ==================== 1. 독서실 ==================== */
+  function openStudyView() { openView('view-study'); selectStudyGender(studyGender); setStudyMode('apply'); }
+  function selectStudyGender(gender) {
+    studyGender = gender;
+    document.getElementById('study-gender-male').className = 'tab-btn' + (gender === '남자' ? ' active' : '');
+    document.getElementById('study-gender-female').className = 'tab-btn' + (gender === '여자' ? ' active' : '');
+    renderStudyStatus();
+  }
+  function setStudyMode(mode) {
+    studyMode = mode;
+    document.getElementById('study-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
+    document.getElementById('study-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    renderStudyStatus();
+  }
+  function renderStudyStatus() {
+    if (!dashboardData) return;
+    const list = dashboardData.programs['독서실'] || [];
+    const info = list.find(item => item.className === studyGender) || { className: studyGender, status: 'WAIT', startStr: '미설정', currentCount: 0, capacity: 0 };
+    document.getElementById('study-gender-label').innerText = `${studyGender} 독서실 접수 상태`;
+    applyBadge(document.getElementById('study-badge'), info.status);
+    document.getElementById('study-start').innerText = info.startStr;
+    document.getElementById('study-count').innerText = `${info.currentCount} / ${info.capacity}명`;
+
+    const btn = document.getElementById('study-submit-btn');
+    if (studyMode === 'apply') {
+      btn.innerText = info.status === 'OPEN'
+        ? `독서실 (${studyGender}) 접수 신청`
+        : (info.status === 'FULL' ? `${studyGender} 독서실 정원이 마감되었습니다` : (info.status === 'DISABLED' ? '현재 시행 준비 중입니다' : '접수 시작 시간 전입니다'));
+      btn.className = 'btn-submit';
+      btn.disabled = (info.status !== 'OPEN');
+    } else {
+      btn.innerText = `독서실 (${studyGender}) 접수 취소하기`;
+      btn.className = 'btn-submit btn-danger';
+      btn.disabled = false;
+    }
+  }
+  async function handleStudySubmit() {
+    const payload = {
+      program: '독서실',
+      className: studyGender,
+      dong: document.getElementById('study-dong').value,
+      ho: document.getElementById('study-ho').value,
+      name: document.getElementById('study-name').value,
+      phone: document.getElementById('study-phone').value
+    };
+    showLoading(true);
+    try {
+      const res = await callGasApi(studyMode === 'apply' ? 'submitProgram' : 'cancelProgram', payload);
+      alert(res.message);
+      if (res.success) {
+        ['study-dong','study-ho','study-name','study-phone'].forEach(id => document.getElementById(id).value = '');
+        await loadDashboard();
+      }
+    } catch (err) {
+      alert('오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 2. 헬스장 ==================== */
+  function openGymView() { openView('view-gym'); setGymMode('apply'); renderGymStatus(); }
+  function setGymMode(mode) {
+    gymMode = mode;
+    document.getElementById('gym-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
+    document.getElementById('gym-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    renderGymStatus();
+  }
+  function renderGymStatus() {
+    if (!dashboardData) return;
+    const list = dashboardData.programs['헬스장'] || [];
+    const info = list[0] || { className: '전체', status: 'WAIT', startStr: '미설정', currentCount: 0, capacity: 0 };
+    applyBadge(document.getElementById('gym-badge'), info.status);
+    document.getElementById('gym-start').innerText = info.startStr;
+    document.getElementById('gym-count').innerText = `${info.currentCount} / ${info.capacity}명`;
+
+    const btn = document.getElementById('gym-submit-btn');
+    if (gymMode === 'apply') {
+      btn.innerText = info.status === 'OPEN'
+        ? '헬스장 접수 신청'
+        : (info.status === 'FULL' ? '모집 정원이 마감되었습니다' : (info.status === 'DISABLED' ? '현재 시행 준비 중입니다' : '접수 시작 시간 전입니다'));
+      btn.className = 'btn-submit';
+      btn.disabled = (info.status !== 'OPEN');
+    } else {
+      btn.innerText = '헬스장 접수 취소하기';
+      btn.className = 'btn-submit btn-danger';
+      btn.disabled = false;
+    }
+  }
+  async function handleGymSubmit() {
+    const list = (dashboardData && dashboardData.programs['헬스장']) || [];
+    const payload = {
+      program: '헬스장',
+      className: list[0] ? list[0].className : '전체',
+      dong: document.getElementById('gym-dong').value,
+      ho: document.getElementById('gym-ho').value,
+      name: document.getElementById('gym-name').value,
+      phone: document.getElementById('gym-phone').value
+    };
+    showLoading(true);
+    try {
+      const res = await callGasApi(gymMode === 'apply' ? 'submitProgram' : 'cancelProgram', payload);
+      alert(res.message);
+      if (res.success) {
+        ['gym-dong','gym-ho','gym-name','gym-phone'].forEach(id => document.getElementById(id).value = '');
+        await loadDashboard();
+      }
+    } catch (err) {
+      alert('오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 3 & 4. 요가 / 줌바 ==================== */
+  function openFitnessView(prog) { openView('view-fitness'); selectFitnessProgram(prog); setFitnessMode('apply'); }
+  function selectFitnessProgram(prog) {
+    fitnessProgram = prog;
+    document.getElementById('fit-prog-yoga').className = 'tab-btn' + (prog === '요가' ? ' active' : '');
+    document.getElementById('fit-prog-zumba').className = 'tab-btn' + (prog === '줌바' ? ' active' : '');
+    populateFitnessClasses();
+    renderFitnessStatus();
+  }
+  function populateFitnessClasses() {
+    if (!dashboardData) return;
+    const select = document.getElementById('fit-class');
+    const prevVal = select.value;
+    const list = dashboardData.programs[fitnessProgram] || [];
+    select.innerHTML = '';
+    if (list.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.text = '개설된 반이 없습니다 (설정 시트 확인)';
+      select.appendChild(opt);
+      return;
+    }
+    list.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.className;
+      opt.text = `${item.className} [${statusText(item.status)} · ${item.currentCount}/${item.capacity}명]`;
+      select.appendChild(opt);
+    });
+    if (list.some(item => item.className === prevVal)) select.value = prevVal;
+  }
+  function setFitnessMode(mode) {
+    fitnessMode = mode;
+    document.getElementById('fit-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
+    document.getElementById('fit-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    renderFitnessStatus();
+  }
+  function renderFitnessStatus() {
+    if (!dashboardData) return;
+    const list = dashboardData.programs[fitnessProgram] || [];
+    const selectedClass = document.getElementById('fit-class').value;
+    const info = list.find(item => item.className === selectedClass) || { status: 'WAIT', startStr: '미설정', currentCount: 0, capacity: 0 };
+    document.getElementById('fit-prog-label').innerText = `${fitnessProgram} 접수 상태`;
+    applyBadge(document.getElementById('fit-badge'), info.status);
+    document.getElementById('fit-start').innerText = info.startStr;
+    document.getElementById('fit-count').innerText = `${info.currentCount} / ${info.capacity}명`;
+
+    const btn = document.getElementById('fit-submit-btn');
+    if (fitnessMode === 'apply') {
+      btn.innerText = info.status === 'OPEN'
+        ? `${fitnessProgram} (${selectedClass}) 접수 신청`
+        : (info.status === 'FULL' ? '선택하신 반의 정원이 마감되었습니다' : (info.status === 'DISABLED' ? '현재 시행 준비 중입니다' : '접수 시작 시간 전입니다'));
+      btn.className = 'btn-submit';
+      btn.disabled = (info.status !== 'OPEN' || !selectedClass);
+    } else {
+      btn.innerText = `${fitnessProgram} (${selectedClass}) 취소하기`;
+      btn.className = 'btn-submit btn-danger';
+      btn.disabled = !selectedClass;
+    }
+  }
+  async function handleFitnessSubmit() {
+    const payload = {
+      program: fitnessProgram,
+      className: document.getElementById('fit-class').value,
+      dong: document.getElementById('fit-dong').value,
+      ho: document.getElementById('fit-ho').value,
+      name: document.getElementById('fit-name').value,
+      phone: document.getElementById('fit-phone').value
+    };
+    showLoading(true);
+    try {
+      const res = await callGasApi(fitnessMode === 'apply' ? 'submitProgram' : 'cancelProgram', payload);
+      alert(res.message);
+      if (res.success) {
+        ['fit-dong','fit-ho','fit-name','fit-phone'].forEach(id => document.getElementById(id).value = '');
+        await loadDashboard();
+      }
+    } catch (err) {
+      alert('오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 5. 게스트하우스 ==================== */
+  function openGuestHouseView() { openView('view-guesthouse'); setGuestHouseMode('apply'); renderGuestHouseCalendars(); }
+  function setGuestHouseMode(mode) {
+    ghMode = mode;
+    document.getElementById('gh-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
+    document.getElementById('gh-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    document.getElementById('gh-date').value = '';
+    renderGuestHouseCalendars();
+  }
+  function changeGhMonth(delta) {
+    ghViewMonth += delta;
+    if (ghViewMonth < 0) { ghViewMonth = 11; ghViewYear--; }
+    else if (ghViewMonth > 11) { ghViewMonth = 0; ghViewYear++; }
+    renderGuestHouseCalendars();
+  }
+  function renderGuestHouseCalendars() {
+    if (!dashboardData) return;
+    document.getElementById('gh-month-title').innerText = `${ghViewYear}년 ${ghViewMonth + 1}월`;
+    const ghSvc = (dashboardData.services && dashboardData.services['게스트하우스']) || { enabled: false, rooms: {} };
+    const largeOn = !!ghSvc.rooms['큰방'];
+    const smallOn = !!ghSvc.rooms['작은방'];
+
+    document.getElementById('gh-disabled-notice').style.display = ghSvc.enabled ? 'none' : 'block';
+    const bLarge = document.getElementById('gh-badge-large');
+    bLarge.className = 'badge ' + (largeOn ? 'badge-open' : 'badge-gray');
+    bLarge.innerText = largeOn ? '예약가능' : '시행준비중';
+
+    const bSmall = document.getElementById('gh-badge-small');
+    bSmall.className = 'badge ' + (smallOn ? 'badge-open' : 'badge-gray');
+    bSmall.innerText = smallOn ? '예약가능' : '시행준비중';
+
+    buildRoomCalendar('cal-large', '큰방', largeOn);
+    buildRoomCalendar('cal-small', '작은방', smallOn);
+
+    const selectedRoom = document.getElementById('gh-room').value;
+    const roomEnabled = !!ghSvc.rooms[selectedRoom];
+    const btn = document.getElementById('gh-submit-btn');
+    if (ghMode === 'apply') {
+      btn.innerText = roomEnabled ? `게스트하우스 [${selectedRoom}] 예약 신청` : `[${selectedRoom}] 시행 준비 중입니다`;
+      btn.className = 'btn-submit';
+      btn.disabled = !roomEnabled;
+    } else {
+      btn.innerText = `게스트하우스 [${selectedRoom}] 예약 취소하기`;
+      btn.className = 'btn-submit btn-danger';
+      btn.disabled = false;
+    }
+  }
+  function buildRoomCalendar(containerId, roomName, roomEnabled) {
+    const container = document.getElementById(containerId);
+    const bookings = (dashboardData.guestHouseBookings && dashboardData.guestHouseBookings[roomName]) || [];
+    const bookedSet = new Set(bookings);
+    const todayStr = dashboardData.todayStr || '';
+    const selectedRoom = document.getElementById('gh-room').value;
+    const selectedDate = document.getElementById('gh-date').value;
+
+    const firstDay = new Date(ghViewYear, ghViewMonth, 1).getDay();
+    const lastDate = new Date(ghViewYear, ghViewMonth + 1, 0).getDate();
+
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+    let html = '<div class="cal-grid">';
+    dows.forEach((d, idx) => {
+      const cls = idx === 0 ? ' sun' : (idx === 6 ? ' sat' : '');
+      html += `<div class="cal-dow${cls}">${d}</div>`;
+    });
+    for (let i = 0; i < firstDay; i++) html += '<div class="cal-cell empty"></div>';
+
+    for (let day = 1; day <= lastDate; day++) {
+      const mm = String(ghViewMonth + 1).padStart(2, '0');
+      const dd = String(day).padStart(2, '0');
+      const dateStr = `${ghViewYear}-${mm}-${dd}`;
+      const isPast = dateStr < todayStr;
+      const isBooked = bookedSet.has(dateStr);
+      const isSelected = (selectedRoom === roomName && selectedDate === dateStr);
+
+      let cls = 'cal-cell', tag = '', onclickAttr = '';
+      if (isPast) { cls += ' past'; tag = isBooked ? '마감' : '-'; }
+      else if (isBooked) {
+        cls += ' booked'; tag = '마감';
+        if (ghMode === 'cancel') {
+          cls += ' cancel-pick';
+          onclickAttr = `onclick="pickGuestHouseDate('${roomName}','${dateStr}')"`;
+        }
+      } else {
+        cls += ' avail'; tag = '가능';
+        if (ghMode === 'apply' && roomEnabled) {
+          onclickAttr = `onclick="pickGuestHouseDate('${roomName}','${dateStr}')"`;
+        }
+      }
+      if (isSelected) cls += ' selected';
+      html += `<div class="${cls}" ${onclickAttr}><span class="cal-day-num">${day}</span><span class="cal-day-tag">${tag}</span></div>`;
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+  function pickGuestHouseDate(roomName, dateStr) {
+    document.getElementById('gh-room').value = roomName;
+    document.getElementById('gh-date').value = dateStr;
+    renderGuestHouseCalendars();
+    document.getElementById('gh-form-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  async function handleGuestHouseSubmit() {
+    const payload = {
+      room: document.getElementById('gh-room').value,
+      reserveDate: document.getElementById('gh-date').value,
+      dong: document.getElementById('gh-dong').value,
+      ho: document.getElementById('gh-ho').value,
+      name: document.getElementById('gh-name').value,
+      phone: document.getElementById('gh-phone').value
+    };
+    if (!payload.reserveDate) {
+      alert(ghMode === 'apply' ? '달력에서 예약 가능한 날짜를 먼저 선택해 주세요.' : '달력에서 취소할 예약 날짜(마감)를 먼저 선택해 주세요.');
+      return;
+    }
+    showLoading(true);
+    try {
+      const res = await callGasApi(ghMode === 'apply' ? 'submitGuestHouse' : 'cancelGuestHouse', payload);
+      alert(res.message);
+      if (res.success) {
+        ['gh-date','gh-dong','gh-ho','gh-name','gh-phone'].forEach(id => document.getElementById(id).value = '');
+        await loadDashboard();
+      }
+    } catch (err) {
+      alert('오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 6. 차량 등록 ==================== */
+  function openCarView() { openView('view-car'); renderCarState(); }
+  function renderCarState() {
+    if (!dashboardData) return;
+    const enabled = !!(dashboardData.services && dashboardData.services['차량등록']);
+    document.getElementById('car-disabled-notice').style.display = enabled ? 'none' : 'block';
+    const btn = document.getElementById('car-submit-btn');
+    btn.disabled = !enabled;
+    btn.innerText = enabled ? '차량 신청 접수' : '현재 시행 준비 중입니다';
+  }
+  function toggleCarFields() {
+    const type = document.getElementById('car-type').value;
+    document.getElementById('car-old-wrap').style.display = (type === '차량변경' || type === '차량삭제') ? 'block' : 'none';
+    document.getElementById('car-new-wrap').style.display = (type === '신규등록' || type === '차량변경') ? 'block' : 'none';
+  }
+  async function handleCarSubmit() {
+    const payload = {
+      type: document.getElementById('car-type').value,
+      dong: document.getElementById('car-dong').value,
+      ho: document.getElementById('car-ho').value,
+      owner: document.getElementById('car-owner').value,
+      phone: document.getElementById('car-phone').value,
+      oldCar: document.getElementById('car-old').value,
+      newCar: document.getElementById('car-new').value
+    };
+    showLoading(true);
+    try {
+      const res = await callGasApi('submitVehicle', payload);
+      alert(res.message);
+      if (res.success) {
+        ['car-dong','car-ho','car-owner','car-phone','car-old','car-new'].forEach(id => document.getElementById(id).value = '');
+      }
+    } catch (err) {
+      alert('오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 7. 생활민원 ==================== */
+  function openComplaintView() { openView('view-complaint'); renderComplaintState(); loadDashboard(); }
+  function renderComplaintState() {
+    if (!dashboardData) return;
+    const enabled = !!(dashboardData.services && dashboardData.services['생활민원']);
+    document.getElementById('comp-disabled-notice').style.display = enabled ? 'none' : 'block';
+    const btn = document.getElementById('comp-submit-btn');
+    btn.disabled = !enabled;
+    btn.innerText = enabled ? '생활민원 접수하기' : '현재 시행 준비 중입니다';
+  }
+  async function handleComplaintSubmit() {
+    const payload = {
+      dong: document.getElementById('comp-dong').value,
+      ho: document.getElementById('comp-ho').value,
+      phone: document.getElementById('comp-phone').value,
+      content: document.getElementById('comp-content').value
+    };
+    showLoading(true);
+    try {
+      const res = await callGasApi('submitComplaint', payload);
+      alert(res.message);
+      if (res.success) {
+        ['comp-dong','comp-ho','comp-phone','comp-content'].forEach(id => document.getElementById(id).value = '');
+        await loadDashboard();
+      }
+    } catch (err) {
+      alert('오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 마이페이지 ==================== */
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+  async function handleMyPageSearch() {
+    const payload = {
+      dong: document.getElementById('my-dong').value,
+      ho: document.getElementById('my-ho').value,
+      phoneLast4: document.getElementById('my-phone4').value
+    };
+    showLoading(true);
+    try {
+      const res = await callGasApi('getMyApplications', payload);
+      if (!res.success) { alert(res.message); return; }
+      renderMyPageResults(res);
+    } catch (err) {
+      alert('조회 오류: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+  function renderMyPageResults(res) {
+    const wrap = document.getElementById('my-results');
+    wrap.style.display = 'block';
+    let html = `<div style="font-size:0.88rem; color:#0f766e; font-weight:700;">✓ ${escapeHtml(res.queryLabel)} 조회 결과</div>`;
+
+    html += `<div class="my-section-title">📚 커뮤니티 신청/취소 (${res.programs.length}건)</div>`;
+    if (res.programs.length === 0) html += `<div class="my-empty">신청 내역이 없습니다.</div>`;
+    else {
+      res.programs.forEach(p => {
+        const badgeCls = p.action === '취소' ? 'badge-full' : 'badge-open';
+        const title = p.className === '전체' ? `${p.program} (${p.action})` : `${p.program} · ${p.className} (${p.action})`;
+        html += `<div class="my-item">
+          <div class="my-item-top"><span class="my-item-title">${escapeHtml(title)}</span><span class="badge ${badgeCls}">${escapeHtml(p.result || p.action)}</span></div>
+          <div class="my-item-meta">신청자: ${escapeHtml(p.name)} · 일시: ${escapeHtml(p.date)}</div>
+          <div class="my-badges">
+            <span class="badge ${p.rosterDone ? 'badge-open' : 'badge-gray'}">명부기록 ${p.rosterDone ? '완료' : '대기'}</span>
+            <span class="badge ${p.feeDone ? 'badge-open' : 'badge-gray'}">커뮤부과 ${p.feeDone ? '완료' : '대기'}</span>
+            <span class="badge ${p.fingerDone ? 'badge-open' : 'badge-gray'}">지문등록 ${p.fingerDone ? '완료' : '대기'}</span>
+          </div>
+          ${p.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(p.note)}</div>` : ''}
+        </div>`;
+      });
+    }
+
+    const ghList = res.guestHouses || [];
+    html += `<div class="my-section-title">🏠 게스트하우스 예약/취소 (${ghList.length}건)</div>`;
+    if (ghList.length === 0) html += `<div class="my-empty">게스트하우스 예약 내역이 없습니다.</div>`;
+    else {
+      ghList.forEach(g => {
+        const badgeCls = g.action === '취소' ? 'badge-full' : 'badge-open';
+        html += `<div class="my-item">
+          <div class="my-item-top"><span class="my-item-title">${escapeHtml(g.reserveDate)} · ${escapeHtml(g.room)} (${escapeHtml(g.action)})</span><span class="badge ${badgeCls}">${escapeHtml(g.status || g.action)}</span></div>
+          <div class="my-item-meta">신청자: ${escapeHtml(g.name)} · 접수일시: ${escapeHtml(g.date)}</div>
+          <div class="my-badges">
+            <span class="badge ${g.paidDone ? 'badge-open' : 'badge-gray'}">입금확인 ${g.paidDone ? '완료' : '대기'}</span>
+            <span class="badge ${g.keyDone ? 'badge-open' : 'badge-gray'}">키불출 ${g.keyDone ? '완료' : '대기'}</span>
+          </div>
+          ${g.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(g.note)}</div>` : ''}
+        </div>`;
+      });
+    }
+
+    html += `<div class="my-section-title">🚗 차량 등록/변경/삭제 (${res.vehicles.length}건)</div>`;
+    if (res.vehicles.length === 0) html += `<div class="my-empty">차량 신청 내역이 없습니다.</div>`;
+    else {
+      res.vehicles.forEach(v => {
+        const carInfo = [v.oldCar ? `기존: ${v.oldCar}` : '', v.newCar ? `신규: ${v.newCar}` : ''].filter(Boolean).join(' → ');
+        html += `<div class="my-item">
+          <div class="my-item-top"><span class="my-item-title">[${escapeHtml(v.type)}] ${escapeHtml(carInfo)}</span><span class="badge ${v.stickerDone ? 'badge-open' : 'badge-wait'}">${v.stickerDone ? '스티커 준비완료' : '처리중'}</span></div>
+          <div class="my-item-meta">차주: ${escapeHtml(v.owner)} · 일시: ${escapeHtml(v.date)}</div>
+          <div class="my-badges">
+            <span class="badge ${v.rosterDone ? 'badge-open' : 'badge-gray'}">명부등록 ${v.rosterDone ? '완료' : '대기'}</span>
+            <span class="badge ${v.stickerDone ? 'badge-open' : 'badge-gray'}">스티커발급 ${v.stickerDone ? '완료' : '대기'}</span>
+          </div>
+          ${v.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(v.note)}</div>` : ''}
+        </div>`;
+      });
+    }
+
+    html += `<div class="my-section-title">🛠️ 생활민원 (${res.complaints.length}건)</div>`;
+    if (res.complaints.length === 0) html += `<div class="my-empty">민원 접수 내역이 없습니다.</div>`;
+    else {
+      res.complaints.forEach(c => {
+        html += `<div class="my-item">
+          <div class="my-item-top"><span class="my-item-title">${escapeHtml(c.date)}</span><span class="badge ${c.done ? 'badge-open' : 'badge-wait'}">${c.done ? '조치완료' : '접수/조치중'}</span></div>
+          <div style="font-size:0.88rem; color:#374151; margin-top:4px; white-space:pre-wrap;">${escapeHtml(c.content)}</div>
+          ${c.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">관리소 답변: ${escapeHtml(c.note)}</div>` : ''}
+        </div>`;
+      });
+    }
+    wrap.innerHTML = html;
+  }
+</script>
+</body>
+</html>
