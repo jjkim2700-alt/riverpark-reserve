@@ -372,6 +372,20 @@
         </div>
         <div class="menu-arrow">›</div>
       </div>
+
+      <div class="menu-card" id="home-tile-card" onclick="openTileRepairView()">
+        <div class="menu-left">
+          <div class="menu-icon">🧱</div>
+          <div>
+            <div class="menu-title">
+              8. 타일 하자보수 건 접수
+              <span class="badge badge-open">접수중</span>
+            </div>
+            <div class="menu-desc">세대 내 타일 파손 위치·개수 접수 (수리비 세대부담)</div>
+          </div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
     </div>
 
     <div class="footer-info">
@@ -795,6 +809,63 @@
       </div>
 
       <button id="comp-submit-btn" class="btn-submit" onclick="handleComplaintSubmit()">생활민원 접수하기</button>
+    </div>
+  </div>
+
+  <!-- ==================== 8. 타일 하자보수 건 접수 ==================== -->
+  <div id="view-tile-repair" class="view">
+    <div class="top-bar">
+      <button class="btn-home" onclick="goHome()">← 홈으로</button>
+    </div>
+
+    <div class="card">
+      <h2>🧱 타일 하자보수 건 접수</h2>
+
+      <div class="notice">
+        세대 내 파손된 타일 보수 접수를 위한 양식입니다.<br>
+        모든 항목을 정확히 입력하시고 <strong>수리비 세대부담 동의</strong>에 체크해 주세요.
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>동 (숫자만)</label>
+          <input type="text" id="tile-dong" placeholder="예: 101">
+        </div>
+        <div class="form-group">
+          <label>호수 (숫자만)</label>
+          <input type="text" id="tile-ho" placeholder="예: 1203">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>이름</label>
+          <input type="text" id="tile-name" placeholder="홍길동">
+        </div>
+        <div class="form-group">
+          <label>연락처</label>
+          <input type="tel" id="tile-phone" placeholder="010-1234-5678">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>타일파손 위치</label>
+        <input type="text" id="tile-location" placeholder="예: 안방 욕실 벽면, 거실 아트월, 현관 바닥 등">
+      </div>
+
+      <div class="form-group">
+        <label>파손된 타일 개수</label>
+        <input type="number" id="tile-count" min="1" placeholder="예: 2">
+      </div>
+
+      <div class="form-group" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px;">
+        <label style="display:flex; align-items:center; gap:10px; margin:0; cursor:pointer; font-size:0.9rem; color:#1e293b;">
+          <input type="checkbox" id="tile-agree" style="width:20px; height:20px; flex-shrink:0; accent-color:#1b365d;">
+          <span><strong>[필수] 수리비 세대부담 동의</strong><br><span style="font-size:0.8rem; font-weight:400; color:#475569;">타일 하자보수에 소요되는 수리비는 세대 부담임에 동의합니다.</span></span>
+        </label>
+      </div>
+
+      <button id="tile-submit-btn" class="btn-submit" onclick="handleTileRepairSubmit()">타일 하자보수 접수하기</button>
     </div>
   </div>
 
@@ -1410,6 +1481,37 @@
       if (res.success) {
         ['comp-dong','comp-ho','comp-phone','comp-content'].forEach(id => document.getElementById(id).value = '');
         await loadDashboard();
+      }
+    } catch (err) {
+      showPopup('오류', err.message, true);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  /* ==================== 8. 타일 하자보수 건 접수 ==================== */
+  function openTileRepairView() { openView('view-tile-repair'); }
+  async function handleTileRepairSubmit() {
+    const payload = {
+      dong: document.getElementById('tile-dong').value,
+      ho: document.getElementById('tile-ho').value,
+      name: document.getElementById('tile-name').value,
+      phone: document.getElementById('tile-phone').value,
+      location: document.getElementById('tile-location').value,
+      count: document.getElementById('tile-count').value,
+      agreeCost: document.getElementById('tile-agree').checked
+    };
+    if (!payload.agreeCost) {
+      showPopup('안내', '수리비 세대부담 동의에 체크해 주셔야 접수가 가능합니다.', true);
+      return;
+    }
+    showLoading(true);
+    try {
+      const res = await callGasApi('submitTileRepair', payload);
+      showPopup(res.success ? '접수 완료' : '안내', res.message, !res.success);
+      if (res.success) {
+        ['tile-dong','tile-ho','tile-name','tile-phone','tile-location','tile-count'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('tile-agree').checked = false;
       }
     } catch (err) {
       showPopup('오류', err.message, true);
