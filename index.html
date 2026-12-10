@@ -141,7 +141,6 @@
     .notice-disabled { background: #fef3c7; border-left: 4px solid #d97706; color: #92400e; }
     .notice strong { font-weight: 700; }
 
-    /* 게스트하우스 달력 디자인 */
     .cal-nav {
       display: flex; align-items: center; justify-content: space-between;
       background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
@@ -227,7 +226,6 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* 커스텀 안내 팝업 모달 */
     #popup-modal {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: center; justify-content: center;
@@ -263,7 +261,6 @@
   <div style="font-size:0.9rem; font-weight:600; color:#1b365d;">처리 중입니다...</div>
 </div>
 
-<!-- 커스텀 안내 팝업 -->
 <div id="popup-modal" onclick="if(event.target===this) closePopup()">
   <div class="popup-box">
     <div id="popup-title" class="popup-title">안내</div>
@@ -342,7 +339,7 @@
           <div class="menu-icon">🏠</div>
           <div>
             <div class="menu-title">5. 게스트하우스 예약 / 취소</div>
-            <div class="menu-desc" id="home-gh-desc">큰방(3만원) · 작은방(2만원) 실시간 달력 확인</div>
+            <div class="menu-desc" id="home-gh-desc">큰방 · 작은방 실시간 달력 확인</div>
           </div>
         </div>
         <div class="menu-arrow">›</div>
@@ -602,10 +599,11 @@
         <strong>현재 게스트하우스 온라인 예약은 시행 준비 중입니다.</strong>
       </div>
 
-      <div class="notice">
+      <div class="notice" id="gh-rules-notice">
         • <strong>이용요금:</strong> 큰방 <strong>30,000원</strong> / 작은방 <strong>20,000원</strong><br>
-        • <strong>입금기한:</strong> 예약일 <strong>7일 전까지</strong> 입금 완료 (확인 후 <strong>관리소 확정</strong> 표기)<br>
-        • <strong>취소·위약금:</strong> 예약일 <strong>7일 이내</strong>부터 예약확정(앱 취소 불가, 관리소 연락 필수) / <strong>7일 이내 50% · 3일 이내 100%</strong>
+        • <strong>예약제한:</strong> 예약일 기준 <strong>5일 초과</strong> 시 월 <strong>3회</strong> 이내 (<strong>5일 이내</strong> 제한 없음)<br>
+        • <strong>입금기한:</strong> 사용일 <strong>5일 전까지</strong> 미입금 시 자동취소될 수 있음<br>
+        • <strong>취소·위약금:</strong> <strong>5일 이내 관리자 확정 시</strong> 앱 취소 불가(관리소 연락) / <strong>5일 이내 50% · 3일 이내 100%</strong>
       </div>
 
       <div class="tab-group">
@@ -627,7 +625,7 @@
 
       <div class="cal-box">
         <div class="cal-box-header">
-          <span class="cal-room-title">🏡 큰방 (30,000원)</span>
+          <span class="cal-room-title" id="gh-title-large">🏡 큰방 (30,000원)</span>
           <span id="gh-badge-large" class="badge badge-open">운영중</span>
         </div>
         <div id="cal-large"></div>
@@ -635,7 +633,7 @@
 
       <div class="cal-box">
         <div class="cal-box-header">
-          <span class="cal-room-title">🛏️ 작은방 (20,000원)</span>
+          <span class="cal-room-title" id="gh-title-small">🛏️ 작은방 (20,000원)</span>
           <span id="gh-badge-small" class="badge badge-open">운영중</span>
         </div>
         <div id="cal-small"></div>
@@ -646,8 +644,8 @@
           <div class="form-group">
             <label>선택 객실</label>
             <select id="gh-room" onchange="renderGuestHouseCalendars()">
-              <option value="큰방">큰방 (30,000원)</option>
-              <option value="작은방">작은방 (20,000원)</option>
+              <option id="gh-opt-large" value="큰방">큰방 (30,000원)</option>
+              <option id="gh-opt-small" value="작은방">작은방 (20,000원)</option>
             </select>
           </div>
           <div class="form-group">
@@ -803,8 +801,8 @@
 </div>
 
 <script>
-  // Google Apps Script 웹 앱 주소 (JSON API)
-  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwJupTh0lpCUa8HKxvXfYdwQBLldzn7g5BW4LuxqpFLeXqVXMGnIC55EPCKYPVIhOn61A/exec';
+  // 새 Google Apps Script 웹 앱 배포 주소
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzD1Hx1fszhYSMpkQmipV8mp2HEEH7CveD-9k7TIDORXb3NnfVl1CsT1B_g-xlALNiNmA/exec';
 
   let dashboardData = null;
   let studyGender = '남자';
@@ -855,8 +853,8 @@
     let body = tpl.body || '';
     Object.keys(vars || {}).forEach(k => {
       const reg = new RegExp('\\{' + k + '\\}', 'g');
-      title = title.replace(reg, vars[k] || '');
-      body = body.replace(reg, vars[k] || '');
+      title = title.replace(reg, vars[k] !== undefined ? String(vars[k]) : '');
+      body = body.replace(reg, vars[k] !== undefined ? String(vars[k]) : '');
     });
     return { title, body };
   }
@@ -865,6 +863,22 @@
     const d1 = new Date(fromDateStr + 'T00:00:00+09:00');
     const d2 = new Date(toDateStr + 'T00:00:00+09:00');
     return Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
+  }
+
+  function getGhCfgClient() {
+    return (dashboardData && dashboardData.guestHouseConfig) || {
+      largeFee: 30000,
+      smallFee: 20000,
+      monthlyLimitDays: 5,
+      monthlyLimitCount: 3,
+      depositDueDays: 5,
+      unpaidWarnDays: 2,
+      cancelBlockDays: 5,
+      penalty1Days: 5,
+      penalty1Rate: 50,
+      penalty2Days: 3,
+      penalty2Rate: 100
+    };
   }
 
   function openView(viewId) {
@@ -916,6 +930,8 @@
     const zbList = dashboardData.programs['줌바'] || [];
     const cp = dashboardData.complaintStats;
     const svc = dashboardData.services || {};
+    const ghCfg = getGhCfgClient();
+    const fees = dashboardData.guestHouseFees || { '큰방': '30,000원', '작은방': '20,000원' };
 
     if (stList.length > 0) {
       const parts = stList.map(item => `${item.className} ${item.currentCount}/${item.capacity}`);
@@ -930,8 +946,18 @@
 
     const ghSvc = svc['게스트하우스'] || { enabled: false, rooms: {} };
     document.getElementById('home-gh-desc').innerText = ghSvc.enabled
-      ? '큰방(3만원) · 작은방(2만원) 실시간 달력 확인'
+      ? `큰방(${fees['큰방']}) · 작은방(${fees['작은방']}) 실시간 달력 확인`
       : '현재 시행 준비중입니다';
+
+    document.getElementById('gh-title-large').innerText = `🏡 큰방 (${fees['큰방']})`;
+    document.getElementById('gh-title-small').innerText = `🛏️ 작은방 (${fees['작은방']})`;
+    document.getElementById('gh-opt-large').innerText = `큰방 (${fees['큰방']})`;
+    document.getElementById('gh-opt-small').innerText = `작은방 (${fees['작은방']})`;
+    document.getElementById('gh-rules-notice').innerHTML =
+      `• <strong>이용요금:</strong> 큰방 <strong>${fees['큰방']}</strong> / 작은방 <strong>${fees['작은방']}</strong><br>` +
+      `• <strong>예약제한:</strong> 예약일 기준 <strong>${ghCfg.monthlyLimitDays}일 초과</strong> 시 월 <strong>${ghCfg.monthlyLimitCount}회</strong> 이내 (<strong>${ghCfg.monthlyLimitDays}일 이내</strong> 제한 없음)<br>` +
+      `• <strong>입금기한:</strong> 사용일 <strong>${ghCfg.depositDueDays}일 전까지</strong> 미입금 시 자동취소될 수 있음<br>` +
+      `• <strong>취소·위약금:</strong> <strong>${ghCfg.cancelBlockDays}일 이내 관리자 확정 시</strong> 앱 취소 불가(관리소 연락) / <strong>${ghCfg.penalty1Days}일 이내 ${ghCfg.penalty1Rate}% · ${ghCfg.penalty2Days}일 이내 ${ghCfg.penalty2Rate}%</strong>`;
 
     const carEnabled = !!svc['차량등록'];
     document.getElementById('home-car-card').className = 'menu-card' + (carEnabled ? '' : ' disabled-card');
@@ -1267,13 +1293,21 @@
     container.innerHTML = html;
   }
   function pickGuestHouseDate(roomName, dateStr) {
-    // 취소 모드에서 D-7 이내 날짜 클릭 시 즉시 안내 팝업 표시
     if (ghMode === 'cancel' && dashboardData && dashboardData.todayStr) {
+      const ghCfg = getGhCfgClient();
       const diffDays = calcDiffDaysClient(dashboardData.todayStr, dateStr);
-      if (diffDays <= 7) {
+      const confirmedList = (dashboardData.guestHouseConfirmed && dashboardData.guestHouseConfirmed[roomName]) || [];
+      const isConfirmed = confirmedList.includes(dateStr);
+
+      if (diffDays <= ghCfg.cancelBlockDays && isConfirmed) {
         const p = formatClientPopup('GH_CANCEL_BLOCKED', {
           room: roomName,
           date: dateStr,
+          cancelBlockDays: ghCfg.cancelBlockDays,
+          fee1Days: ghCfg.penalty1Days,
+          fee1Rate: ghCfg.penalty1Rate,
+          fee2Days: ghCfg.penalty2Days,
+          fee2Rate: ghCfg.penalty2Rate,
           officePhone: dashboardData.officePhone || '043-716-2320'
         });
         showPopup(p.title, p.body, true);
@@ -1434,7 +1468,7 @@
     if (ghList.length === 0) html += `<div class="my-empty">게스트하우스 예약 내역이 없습니다.</div>`;
     else {
       ghList.forEach(g => {
-        let badgeCls = 'badge-wait'; // 접수중
+        let badgeCls = 'badge-wait';
         if (g.status === '관리소 확정') badgeCls = 'badge-open';
         else if (g.status === '취소완료') badgeCls = 'badge-full';
 
@@ -1447,7 +1481,7 @@
           <div class="my-badges">
             <span class="badge ${g.paidDone ? 'badge-open' : 'badge-gray'}">입금확인 ${g.paidDone ? '완료' : '대기'}</span>
             <span class="badge ${g.keyDone ? 'badge-open' : 'badge-gray'}">키불출 ${g.keyDone ? '완료' : '대기'}</span>
-            ${g.isLocked ? '<span class="badge badge-full">예약확정기간(취소 시 관리소 문의)</span>' : ''}
+            ${g.isLocked ? '<span class="badge badge-full">확정기간(취소 시 관리소 문의)</span>' : ''}
           </div>
           ${g.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(g.note)}</div>` : ''}
         </div>`;
