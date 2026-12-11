@@ -874,6 +874,30 @@
 <script>
   // 새 Google Apps Script 웹 앱 배포 주소
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzD1Hx1fszhYSMpkQmipV8mp2HEEH7CveD-9k7TIDORXb3NnfVl1CsT1B_g-xlALNiNmA/exec';
+  // 초고속 Supabase 백업 서버 (동시 100명+ 폭주 시 자동 전환)
+  const SUPABASE_URL = 'https://jpzynmigxomrvzvgsbtb.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_xlMCuUglGlUm-dULCUMZGQ_Cm26E4A5';
+  const FORCE_SUPABASE_SUBMIT = false;
+
+  async function callSupabaseReserve(payload) {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/reserve_program_atomic', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY
+      },
+      body: JSON.stringify({
+        p_program: String(payload.program || '').trim(),
+        p_class_name: String(payload.className || '전체').trim(),
+        p_dong: String(payload.dong || '').replace(/[^0-9]/g, ''),
+        p_ho: String(payload.ho || '').replace(/[^0-9]/g, ''),
+        p_name: String(payload.name || '').trim(),
+        p_phone: String(payload.phone || '').trim()
+      })
+    });
+    if (!res.ok) throw new Error('백업 서버 오류 (' + res.status + ')');
+    return await res.json();
+  }
 
   let dashboardData = null;
   let studyGender = '남자';
@@ -886,6 +910,9 @@
   let ghViewMonth = new Date().getMonth();
 
   async function callGasApi(action, payload = {}) {
+    if (action === 'submitProgram' && FORCE_SUPABASE_SUBMIT) {
+      return await callSupabaseReserve(payload);
+    }
     const maxRetries = (action === 'getDashboardData') ? 2 : 3;
     const loadingTextEl = document.querySelector('#loading div:last-child');
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -906,6 +933,12 @@
           await new Promise(r => setTimeout(r, waitMs));
           continue;
         }
+        if (isBusy && action === 'submitProgram') {
+          if (loadingTextEl) loadingTextEl.innerText = '초고속 백업 서버로 안전 접수 중...';
+          const sbRes = await callSupabaseReserve(payload);
+          if (loadingTextEl) loadingTextEl.innerText = '처리 중입니다...';
+          return sbRes;
+        }
         if (loadingTextEl) loadingTextEl.innerText = '처리 중입니다...';
         return data;
       } catch (err) {
@@ -914,6 +947,14 @@
           if (loadingTextEl) loadingTextEl.innerText = `일시적 지연으로 재연결 중... (${attempt + 1}/${maxRetries})`;
           await new Promise(r => setTimeout(r, waitMs));
           continue;
+        }
+        if (action === 'submitProgram') {
+          try {
+            if (loadingTextEl) loadingTextEl.innerText = '초고속 백업 서버로 안전 접수 중...';
+            const sbRes = await callSupabaseReserve(payload);
+            if (loadingTextEl) loadingTextEl.innerText = '처리 중입니다...';
+            return sbRes;
+          } catch (e2) {}
         }
         if (loadingTextEl) loadingTextEl.innerText = '처리 중입니다...';
         throw err;
