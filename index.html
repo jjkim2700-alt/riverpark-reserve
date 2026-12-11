@@ -963,7 +963,14 @@
   }
 
   window.onload = function() {
-    loadDashboard();
+    try {
+      const cached = localStorage.getItem('riverpark_dash_cache');
+      if (cached) {
+        dashboardData = JSON.parse(cached);
+        updateAllUI();
+      }
+    } catch (e) {}
+    loadDashboard(true);
   };
 
   function showLoading(show) {
@@ -1028,22 +1035,25 @@
     loadDashboard();
   }
 
-  async function loadDashboard() {
-    showLoading(true);
+  async function loadDashboard(silent = false) {
+    if (!silent) showLoading(true);
     try {
-      const res = await callGasApi('getDashboardData');
-      dashboardData = res;
-      if (res.todayStr && !window._ghMonthInit) {
-        const parts = res.todayStr.split('-');
+      const res = await fetch(GAS_API_URL + '?action=getDashboardData', { method: 'GET' });
+      if (!res.ok) throw new Error('서버 응답 오류 (' + res.status + ')');
+      const data = await res.json();
+      dashboardData = data;
+      try { localStorage.setItem('riverpark_dash_cache', JSON.stringify(data)); } catch (e) {}
+      if (data.todayStr && !window._ghMonthInit) {
+        const parts = data.todayStr.split('-');
         ghViewYear = parseInt(parts[0], 10);
         ghViewMonth = parseInt(parts[1], 10) - 1;
         window._ghMonthInit = true;
       }
       updateAllUI();
     } catch (err) {
-      showPopup('연결 오류', '데이터를 불러오지 못했습니다: ' + err.message, true);
+      if (!silent) showPopup('연결 오류', '데이터를 불러오지 못했습니다: ' + err.message, true);
     } finally {
-      showLoading(false);
+      if (!silent) showLoading(false);
     }
   }
 
