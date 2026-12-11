@@ -886,15 +886,39 @@
   let ghViewMonth = new Date().getMonth();
 
   async function callGasApi(action, payload = {}) {
-    const res = await fetch(GAS_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: action, payload: payload })
-    });
-    if (!res.ok) {
-      throw new Error('서버 응답 오류 (' + res.status + ')');
+    const maxRetries = (action === 'getDashboardData') ? 2 : 3;
+    const loadingTextEl = document.querySelector('#loading div:last-child');
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: action, payload: payload })
+        });
+        if (!res.ok) {
+          throw new Error('서버 응답 오류 (' + res.status + ')');
+        }
+        const data = await res.json();
+        const isBusy = data && data.success === false && String(data.message || '').indexOf('접속자가 많습니다') !== -1;
+        if (isBusy && attempt < maxRetries) {
+          const waitMs = 1200 + Math.floor(Math.random() * 1200);
+          if (loadingTextEl) loadingTextEl.innerText = `접속자 집중으로 순서 대기 중... (자동 재시도 ${attempt + 1}/${maxRetries})`;
+          await new Promise(r => setTimeout(r, waitMs));
+          continue;
+        }
+        if (loadingTextEl) loadingTextEl.innerText = '처리 중입니다...';
+        return data;
+      } catch (err) {
+        if (attempt < maxRetries) {
+          const waitMs = 1000 + Math.floor(Math.random() * 1000);
+          if (loadingTextEl) loadingTextEl.innerText = `일시적 지연으로 재연결 중... (${attempt + 1}/${maxRetries})`;
+          await new Promise(r => setTimeout(r, waitMs));
+          continue;
+        }
+        if (loadingTextEl) loadingTextEl.innerText = '처리 중입니다...';
+        throw err;
+      }
     }
-    return await res.json();
   }
 
   window.onload = function() {
