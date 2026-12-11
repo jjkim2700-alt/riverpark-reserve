@@ -1108,6 +1108,8 @@
     studyMode = mode;
     document.getElementById('study-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
     document.getElementById('study-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    const phoneWrap = document.getElementById('study-phone').closest('.form-group');
+    if (phoneWrap) phoneWrap.style.display = (mode === 'cancel') ? 'none' : 'block';
     renderStudyStatus();
   }
   function renderStudyStatus() {
@@ -1162,6 +1164,8 @@
     gymMode = mode;
     document.getElementById('gym-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
     document.getElementById('gym-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    const phoneWrap = document.getElementById('gym-phone').closest('.form-group');
+    if (phoneWrap) phoneWrap.style.display = (mode === 'cancel') ? 'none' : 'block';
     renderGymStatus();
   }
   function renderGymStatus() {
@@ -1244,6 +1248,9 @@
     fitnessMode = mode;
     document.getElementById('fit-tab-apply').className = 'tab-btn' + (mode === 'apply' ? ' active' : '');
     document.getElementById('fit-tab-cancel').className = 'tab-btn' + (mode === 'cancel' ? ' cancel-active' : '');
+    const phoneEl = document.getElementById('fit-phone');
+    const phoneWrap = phoneEl ? phoneEl.closest('.form-group') : null;
+    if (phoneWrap) phoneWrap.style.display = (mode === 'cancel') ? 'none' : 'block';
     renderFitnessStatus();
   }
   function renderFitnessStatus() {
