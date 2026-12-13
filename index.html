@@ -435,6 +435,11 @@
     <div class="card">
       <h2>📚 독서실 접수 / 취소</h2>
 
+      <div class="notice">
+        <strong>💡 남·여 호실 공석 교차 지원 안내</strong><br>
+        남자·여자 독서실 중 한쪽 호실이 마감되고 반대쪽 호실에 공석이 발생할 경우, 원활한 운영을 위해 <strong>타 성별 입주민도 공석 호실로 지원·배정</strong>될 수 있습니다.
+      </div>
+
       <div class="tab-group">
         <button id="study-gender-male" class="tab-btn active" onclick="selectStudyGender('남자')">👨 남자 독서실</button>
         <button id="study-gender-female" class="tab-btn" onclick="selectStudyGender('여자')">👩 여자 독서실</button>
@@ -1634,9 +1639,13 @@
     html += `<div class="my-section-title">📚 커뮤니티 신청/취소 (${res.programs.length}건)</div>`;
     if (res.programs.length === 0) html += `<div class="my-empty">신청 내역이 없습니다.</div>`;
     else {
-      res.programs.forEach(p => {
-        const badgeCls = p.action === '취소' ? 'badge-full' : 'badge-open';
+      res.programs.forEach((p, idx) => {
+        const isCancelled = p.action === '취소' || p.result === '취소요청';
+        const badgeCls = isCancelled ? 'badge-full' : 'badge-open';
         const title = p.className === '전체' ? `${p.program} (${p.action})` : `${p.program} · ${p.className} (${p.action})`;
+        const cancelBtn = (!isCancelled)
+          ? `<button onclick="cancelProgramFromMyPage(${idx})" style="margin-top:8px; width:100%; padding:8px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; border-radius:8px; font-size:0.84rem; font-weight:700; cursor:pointer;">✕ 이 신청 바로 취소하기</button>`
+          : '';
         html += `<div class="my-item">
           <div class="my-item-top"><span class="my-item-title">${escapeHtml(title)}</span><span class="badge ${badgeCls}">${escapeHtml(p.result || p.action)}</span></div>
           <div class="my-item-meta">신청자: ${escapeHtml(p.name)} · 일시: ${escapeHtml(p.date)}</div>
@@ -1646,6 +1655,7 @@
             <span class="badge ${p.fingerDone ? 'badge-open' : 'badge-gray'}">지문등록 ${p.fingerDone ? '완료' : '대기'}</span>
           </div>
           ${p.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(p.note)}</div>` : ''}
+          ${cancelBtn}
         </div>`;
       });
     }
@@ -1654,10 +1664,14 @@
     html += `<div class="my-section-title">🏠 게스트하우스 예약/취소 (${ghList.length}건)</div>`;
     if (ghList.length === 0) html += `<div class="my-empty">게스트하우스 예약 내역이 없습니다.</div>`;
     else {
-      ghList.forEach(g => {
+      ghList.forEach((g, idx) => {
         let badgeCls = 'badge-wait';
         if (g.status === '관리소 확정') badgeCls = 'badge-open';
-        else if (g.status === '취소완료') badgeCls = 'badge-full';
+        else if (g.status === '취소완료' || g.status === '취소') badgeCls = 'badge-full';
+        const canCancelGh = g.status !== '취소' && g.status !== '취소완료' && !g.isLocked;
+        const ghCancelBtn = canCancelGh
+          ? `<button onclick="cancelGuestHouseFromMyPage(${idx})" style="margin-top:8px; width:100%; padding:8px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; border-radius:8px; font-size:0.84rem; font-weight:700; cursor:pointer;">✕ 이 예약 바로 취소하기</button>`
+          : '';
 
         html += `<div class="my-item">
           <div class="my-item-top">
@@ -1671,6 +1685,7 @@
             ${g.isLocked ? '<span class="badge badge-full">확정기간(취소 시 관리소 문의)</span>' : ''}
           </div>
           ${g.note ? `<div class="my-item-meta" style="margin-top:6px; color:#1e3a8a;">메모: ${escapeHtml(g.note)}</div>` : ''}
+          ${ghCancelBtn}
         </div>`;
       });
     }
@@ -1704,6 +1719,68 @@
       });
     }
     wrap.innerHTML = html;
+    window._lastMyPageData = res;
+  }
+
+  async function cancelProgramFromMyPage(idx) {
+    const res = window._lastMyPageData;
+    if (!res || !res.programs || !res.programs[idx]) return;
+    const p = res.programs[idx];
+    const dong = document.getElementById('my-dong').value;
+    const ho = document.getElementById('my-ho').value;
+    const label = p.className === '전체' ? p.program : `${p.program} (${p.className})`;
+    if (!confirm(`[${label}] 신청(${p.name}님)을 바로 취소하시겠습니까?`)) return;
+
+    showLoading(true);
+    try {
+      const r = await callGasApi('cancelProgram', {
+        program: p.program,
+        className: p.className || '전체',
+        dong: dong,
+        ho: ho,
+        name: p.name,
+        phone: ''
+      });
+      showPopup(r.success ? '취소 완료' : '안내', r.message, !r.success);
+      if (r.success) {
+        await handleMyPageSearch();
+        loadDashboard(true);
+      }
+    } catch (err) {
+      showPopup('오류', err.message, true);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  async function cancelGuestHouseFromMyPage(idx) {
+    const res = window._lastMyPageData;
+    if (!res || !res.guestHouses || !res.guestHouses[idx]) return;
+    const g = res.guestHouses[idx];
+    const dong = document.getElementById('my-dong').value;
+    const ho = document.getElementById('my-ho').value;
+    if (!confirm(`[게스트하우스 ${g.room} / ${g.reserveDate}] 예약을 바로 취소하시겠습니까?`)) return;
+
+    showLoading(true);
+    try {
+      const r = await callGasApi('cancelGuestHouse', {
+        room: g.room,
+        reserveDate: g.reserveDate,
+        dong: dong,
+        ho: ho,
+        name: g.name,
+        phone: ''
+      });
+      showPopup(r.success ? '취소 완료' : '안내', r.message, !r.success);
+      if (r.success) {
+        await handleMyPageSearch();
+        loadDashboard(true);
+      }
+    } catch (err) {
+      showPopup('오류', err.message, true);
+    } finally {
+      showLoading(false);
+    }
   }
 </script>
 </body>
