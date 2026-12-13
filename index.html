@@ -615,6 +615,7 @@
 
       <div class="notice" id="gh-rules-notice">
         • <strong>이용요금:</strong> 큰방 <strong>30,000원</strong> / 작은방 <strong>20,000원</strong><br>
+        • <strong>입금계좌:</strong> <span id="gh-deposit-account">입금계좌 별도 안내 (관리사무소 문의)</span><br>
         • <strong>예약제한:</strong> 예약일 기준 <strong>5일 초과</strong> 시 월 <strong>3회</strong> 이내 (<strong>5일 이내</strong> 제한 없음)<br>
         • <strong>입금기한:</strong> 사용일 <strong>5일 전까지</strong> 미입금 시 자동취소될 수 있음<br>
         • <strong>취소·위약금:</strong> <strong>5일 이내 관리자 확정 시</strong> 앱 취소 불가(관리소 연락) / <strong>5일 이내 50% · 3일 이내 100%</strong>
@@ -1099,8 +1100,10 @@
     document.getElementById('gh-title-small').innerText = `🛏️ 작은방 (${fees['작은방']})`;
     document.getElementById('gh-opt-large').innerText = `큰방 (${fees['큰방']})`;
     document.getElementById('gh-opt-small').innerText = `작은방 (${fees['작은방']})`;
+    const depositAcct = String(ghCfg.depositAccount || '입금계좌 별도 안내 (관리사무소 문의)').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     document.getElementById('gh-rules-notice').innerHTML =
       `• <strong>이용요금:</strong> 큰방 <strong>${fees['큰방']}</strong> / 작은방 <strong>${fees['작은방']}</strong><br>` +
+      `• <strong>입금계좌:</strong> <strong>${depositAcct}</strong><br>` +
       `• <strong>예약제한:</strong> 예약일 기준 <strong>${ghCfg.monthlyLimitDays}일 초과</strong> 시 월 <strong>${ghCfg.monthlyLimitCount}회</strong> 이내 (<strong>${ghCfg.monthlyLimitDays}일 이내</strong> 제한 없음)<br>` +
       `• <strong>입금기한:</strong> 사용일 <strong>${ghCfg.depositDueDays}일 전까지</strong> 미입금 시 자동취소될 수 있음<br>` +
       `• <strong>취소·위약금:</strong> <strong>${ghCfg.cancelBlockDays}일 이내 관리자 확정 시</strong> 앱 취소 불가(관리소 연락) / <strong>${ghCfg.penalty1Days}일 이내 ${ghCfg.penalty1Rate}% · ${ghCfg.penalty2Days}일 이내 ${ghCfg.penalty2Rate}%</strong>`;
