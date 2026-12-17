@@ -1345,8 +1345,10 @@
       document.getElementById('home-gym-desc').innerText =
         `${statusText(gymList[0].status)} · 현재 ${gymList[0].currentCount}/${gymList[0].capacity}명`;
     }
-    document.getElementById('home-yoga-desc').innerText = summarizeProgram(ygList);
-    document.getElementById('home-zumba-desc').innerText = summarizeProgram(zbList);
+    const ygDescEl = document.getElementById('home-yoga-desc');
+    if (ygDescEl) ygDescEl.innerText = `요가(${summarizeProgram(ygList)}) · 줌바(${summarizeProgram(zbList)})`;
+    const zbDescEl = document.getElementById('home-zumba-desc');
+    if (zbDescEl) zbDescEl.innerText = summarizeProgram(zbList);
 
     const ghSvc = svc['게스트하우스'] || { enabled: false, rooms: {} };
     document.getElementById('home-gh-desc').innerText = ghSvc.enabled
