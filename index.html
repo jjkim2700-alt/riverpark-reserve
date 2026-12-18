@@ -800,6 +800,7 @@
       <h2>🔑 골프장 락카키 접수 / 취소</h2>
 
       <div class="notice">
+        • <strong>이용대상:</strong> <strong style="color:#dc2626;">골프장 월회원 전용</strong> (골프장 회원만 출입·이용 가능)<br>
         • <strong>이용요금:</strong> 월 <strong id="locker-fee-text">5,000원</strong> (매월 관리비 합산 부과)<br>
         • 별도 해지(취소) 신청 전까지 매월 자동 유지됩니다.
       </div>
@@ -882,14 +883,15 @@
         </div>
       </div>
 
-      <div class="status-box" id="sg-status-box">
-        <div class="status-row">
-          <span>1번 스크린 예약됨</span>
-          <strong id="sg-booked-1" style="font-size:12px; color:#dc2626;">없음</strong>
+      <div class="status-box" id="sg-status-box" style="padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong id="sg-ledger-title" style="font-size:14px; color:#0f294a;">📋 스크린골프 예약 대장</strong>
+          <span style="font-size:11.5px; color:#64748b;">원하는 시간 칸을 눌러 선택 (최대 3시간)</span>
         </div>
-        <div class="status-row">
-          <span>2번 스크린 예약됨</span>
-          <strong id="sg-booked-2" style="font-size:12px; color:#dc2626;">없음</strong>
+        <div id="sg-ledger-wrap" style="overflow-x:auto;"></div>
+        <div style="display:none;">
+          <strong id="sg-booked-1"></strong>
+          <strong id="sg-booked-2"></strong>
         </div>
       </div>
 
@@ -1914,8 +1916,11 @@
       const sorted = arr.slice().sort((a, b) => a - b);
       return sorted.map(h => `${String(h).padStart(2,'0')}~${String(h+1).padStart(2,'0')}시`).join(', ');
     };
-    document.getElementById('sg-booked-1').innerText = fmtSlots(dayObj['1번 스크린']);
-    document.getElementById('sg-booked-2').innerText = fmtSlots(dayObj['2번 스크린']);
+    const b1 = document.getElementById('sg-booked-1');
+    const b2 = document.getElementById('sg-booked-2');
+    if (b1) b1.innerText = fmtSlots(dayObj['1번 스크린']);
+    if (b2) b2.innerText = fmtSlots(dayObj['2번 스크린']);
+    renderScreenGolfLedger_(dateVal, dayObj);
 
     const btn = document.getElementById('sg-submit-btn');
     if (sgMode === 'apply') {
@@ -1927,6 +1932,84 @@
       btn.innerText = '스크린골프 예약 취소하기';
       btn.className = 'btn-submit btn-danger';
     }
+  }
+  function formatSgHourLabel_(h) {
+    const fmt = (hr) => {
+      if (hr < 12) return `오전 ${String(hr).padStart(2, '0')}`;
+      if (hr === 12) return '오후 12';
+      return `오후 ${hr - 12}`;
+    };
+    const endHr = h + 1;
+    const endNum = endHr <= 12 ? endHr : (endHr === 24 ? 12 : endHr - 12);
+    return `${fmt(h)} ~ ${endNum}`;
+  }
+  function renderScreenGolfLedger_(dateVal, dayObj) {
+    const wrap = document.getElementById('sg-ledger-wrap');
+    if (!wrap) return;
+    const titleEl = document.getElementById('sg-ledger-title');
+    if (titleEl && dateVal) {
+      const d = new Date(dateVal + 'T00:00:00');
+      const days = ['일','월','화','수','목','금','토'];
+      const dow = isNaN(d.getTime()) ? '' : ` (${days[d.getDay()]}요일)`;
+      titleEl.innerText = `📋 ${dateVal}${dow} 예약 대장`;
+    }
+    const selScreen = document.getElementById('sg-screen').value;
+    const selStart = Number(document.getElementById('sg-start-hour').value);
+    const selHours = Number(document.getElementById('sg-hours').value);
+    const selEnd = selStart + selHours;
+    const booked1 = new Set(dayObj['1번 스크린'] || []);
+    const booked2 = new Set(dayObj['2번 스크린'] || []);
+
+    let html = `<table style="width:100%; border-collapse:collapse; font-size:12.5px; text-align:center; background:#fff; border:1.5px solid #94a3b8;">
+      <thead>
+        <tr style="background:#dbeafe; color:#0f294a; font-weight:800;">
+          <th style="padding:7px 4px; border:1px solid #94a3b8; width:34%;">시간</th>
+          <th style="padding:7px 4px; border:1px solid #94a3b8; width:33%;">스크린 1</th>
+          <th style="padding:7px 4px; border:1px solid #94a3b8; width:33%;">스크린 2</th>
+        </tr>
+      </thead>
+      <tbody>`;
+    for (let h = 9; h <= 23; h++) {
+      const renderCell = (scrName, bookedSet) => {
+        const isBooked = bookedSet.has(h);
+        const isSel = (sgMode === 'apply' && selScreen === scrName && h >= selStart && h < selEnd);
+        if (isBooked) {
+          return `<td style="padding:6px 4px; border:1px solid #cbd5e1; background:#fee2e2; color:#991b1b; font-weight:700;">예약완료</td>`;
+        }
+        if (isSel) {
+          return `<td onclick="toggleSgSlot('${scrName}', ${h})" style="padding:6px 4px; border:1px solid #2563eb; background:#2563eb; color:#ffffff; font-weight:800; cursor:pointer;">✓ 선택됨</td>`;
+        }
+        return `<td onclick="toggleSgSlot('${scrName}', ${h})" style="padding:6px 4px; border:1px solid #cbd5e1; background:#ecfdf5; color:#047857; font-weight:600; cursor:pointer;">예약가능</td>`;
+      };
+      html += `<tr>
+        <td style="padding:6px 4px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:700; color:#1e293b;">${formatSgHourLabel_(h)}</td>
+        ${renderCell('1번 스크린', booked1)}
+        ${renderCell('2번 스크린', booked2)}
+      </tr>`;
+    }
+    html += `</tbody></table>`;
+    wrap.innerHTML = html;
+  }
+  function toggleSgSlot(scrName, hour) {
+    if (sgMode !== 'apply') return;
+    const scrEl = document.getElementById('sg-screen');
+    const startEl = document.getElementById('sg-start-hour');
+    const hrsEl = document.getElementById('sg-hours');
+    const curScr = scrEl.value;
+    const curStart = Number(startEl.value);
+    const curHrs = Number(hrsEl.value);
+
+    if (curScr === scrName && hour === curStart + curHrs && curHrs < 3) {
+      hrsEl.value = String(curHrs + 1);
+    } else if (curScr === scrName && hour === curStart - 1 && curHrs < 3) {
+      startEl.value = String(hour);
+      hrsEl.value = String(curHrs + 1);
+    } else {
+      scrEl.value = scrName;
+      startEl.value = String(hour);
+      hrsEl.value = '1';
+    }
+    renderScreenGolfStatus();
   }
   async function handleScreenGolfSubmit() {
     const payload = {
