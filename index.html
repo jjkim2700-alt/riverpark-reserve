@@ -648,13 +648,12 @@
       </div>
 
       <div class="notice" id="gh-rules-notice">
-        • <strong>이용요금:</strong> 큰방 <strong>30,000원</strong> / 작은방 <strong>20,000원</strong><br>
+        • <strong>이용요금:</strong> 큰방 <strong>기본 30,000원</strong>(2인 기준, 인원추가 시 1인 5,000원 · 최대 4인) / 작은방 <strong>20,000원</strong><br>
+        • <strong>납부방식:</strong> <strong>모든 사용요금 및 취소 위약금은 관리비로 합산 부과</strong> (별도 계좌입금 없음)<br>
+        • <strong>예약제한:</strong> 월 <strong>3회</strong> 이내 (사용일 기준 <strong>5일 이내</strong>는 추가예약 가능 / 추가 필요 시 관리소 문의)<br>
         • <strong>예약 가능 기간:</strong> 신청일 기준 <strong>1개월 이내</strong> 날짜만 예약 가능<br>
-        • <strong style="color:#dc2626;">일요일·공휴일 안내:</strong> 청소 담당자 휴무(월~토 근무)로 <strong>단독 예약 불가</strong> (전날부터 <strong>연박</strong> 시에만 예약 가능)<br>
-        • <strong>입금계좌:</strong> <span id="gh-deposit-account">입금계좌 별도 안내 (관리사무소 문의)</span><br>
-        • <strong>예약제한:</strong> 예약일 기준 <strong>5일 초과</strong> 시 월 <strong>3회</strong> 이내 (<strong>5일 이내</strong> 제한 없음)<br>
-        • <strong>입금기한:</strong> 사용일 <strong>5일 전까지</strong> 미입금 시 자동취소될 수 있음<br>
-        • <strong>취소·위약금:</strong> <strong>5일 이내 관리자 확정 시</strong> 앱 취소 불가(관리소 연락) / <strong>5일 이내 50% · 3일 이내 100%</strong>
+        • <strong style="color:#dc2626;">일요일·공휴일 안내:</strong> 청소 담당자 휴무(월~토 근무)로 <strong>단독 예약 불가</strong> (전날부터 <strong>연박</strong> 시 예약 가능 / 미청소 이용 희망 시 관리소 별도 연락)<br>
+        • <strong>취소·위약금:</strong> <strong>온라인 취소 가능</strong> (<strong>5일 이내 50% · 3일 이내 100%</strong> 관리비 부과 / 문의 ☎ 043-716-2320)
       </div>
 
       <div class="tab-group">
@@ -1363,13 +1362,14 @@
     document.getElementById('gh-title-small').innerText = `🛏️ 작은방 (${fees['작은방']})`;
     document.getElementById('gh-opt-large').innerText = `큰방 (${fees['큰방']})`;
     document.getElementById('gh-opt-small').innerText = `작은방 (${fees['작은방']})`;
-    const depositAcct = String(ghCfg.depositAccount || '입금계좌 별도 안내 (관리사무소 문의)').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const officePhone = (dashboardData && dashboardData.officePhone) || '043-716-2320';
     document.getElementById('gh-rules-notice').innerHTML =
-      `• <strong>이용요금:</strong> 큰방 <strong>${fees['큰방']}</strong> / 작은방 <strong>${fees['작은방']}</strong><br>` +
-      `• <strong>입금계좌:</strong> <strong>${depositAcct}</strong><br>` +
-      `• <strong>예약제한:</strong> 예약일 기준 <strong>${ghCfg.monthlyLimitDays}일 초과</strong> 시 월 <strong>${ghCfg.monthlyLimitCount}회</strong> 이내 (<strong>${ghCfg.monthlyLimitDays}일 이내</strong> 제한 없음)<br>` +
-      `• <strong>입금기한:</strong> 사용일 <strong>${ghCfg.depositDueDays}일 전까지</strong> 미입금 시 자동취소될 수 있음<br>` +
-      `• <strong>취소·위약금:</strong> <strong>${ghCfg.cancelBlockDays}일 이내 관리자 확정 시</strong> 앱 취소 불가(관리소 연락) / <strong>${ghCfg.penalty1Days}일 이내 ${ghCfg.penalty1Rate}% · ${ghCfg.penalty2Days}일 이내 ${ghCfg.penalty2Rate}%</strong>`;
+      `• <strong>이용요금:</strong> 큰방 <strong>기본 ${fees['큰방']}</strong>(2인 기준, 인원추가 시 1인 5,000원 · 최대 4인) / 작은방 <strong>${fees['작은방']}</strong><br>` +
+      `• <strong>납부방식:</strong> <strong>모든 사용요금 및 취소 위약금은 관리비로 합산 부과</strong> (별도 계좌입금 없음)<br>` +
+      `• <strong>예약제한:</strong> 월 <strong>${ghCfg.monthlyLimitCount}회</strong> 이내 (사용일 기준 <strong>${ghCfg.monthlyLimitDays}일 이내</strong>는 추가예약 가능 / 추가 필요 시 관리소 문의)<br>` +
+      `• <strong>예약 가능 기간:</strong> 신청일 기준 <strong>1개월 이내</strong> 날짜만 예약 가능<br>` +
+      `• <strong style="color:#dc2626;">일요일·공휴일 안내:</strong> 청소 담당자 휴무(월~토 근무)로 <strong>단독 예약 불가</strong> (전날부터 <strong>연박</strong> 시 예약 가능 / 미청소 이용 희망 시 관리소 별도 연락)<br>` +
+      `• <strong>취소·위약금:</strong> <strong>온라인 취소 가능</strong> (<strong>${ghCfg.penalty1Days}일 이내 ${ghCfg.penalty1Rate}% · ${ghCfg.penalty2Days}일 이내 ${ghCfg.penalty2Rate}%</strong> 관리비 부과 / 문의 ☎ ${officePhone})`;
 
     const carEnabled = !!svc['차량등록'];
     document.getElementById('home-car-card').className = 'menu-card' + (carEnabled ? '' : ' disabled-card');
@@ -1384,6 +1384,10 @@
     document.getElementById('home-comp-desc').innerText = compEnabled
       ? `현재 민원 조치율 ${cp.rate}% (${cp.done}/${cp.total}건 완료)`
       : '시행 전입니다 (긴급사항은 관리소 전화)';
+
+    const tileEnabled = svc['타일하자보수'] !== false;
+    const tileCard = document.getElementById('home-tile-card');
+    if (tileCard) tileCard.style.display = tileEnabled ? 'flex' : 'none';
 
     renderStudyStatus();
     renderGymStatus();
@@ -1753,6 +1757,28 @@
     if (!payload.reserveDate) {
       showPopup('날짜 선택 필요', ghMode === 'apply' ? '달력에서 예약 가능한 날짜를 먼저 선택해 주세요.' : '달력에서 취소할 예약 날짜(마감)를 먼저 선택해 주세요.', true);
       return;
+    }
+    if (ghMode === 'cancel') {
+      const ghCfg = (dashboardData && dashboardData.guestHouseConfig) || { largeFee: 30000, smallFee: 20000, penalty1Days: 5, penalty1Rate: 50, penalty2Days: 3, penalty2Rate: 100 };
+      const todayStr = (dashboardData && dashboardData.todayStr) || new Date().toISOString().slice(0, 10);
+      const diffDays = Math.round((new Date(payload.reserveDate + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+      const roomFee = payload.room === '큰방' ? (ghCfg.largeFee || 30000) : (ghCfg.smallFee || 20000);
+      const officePhone = (dashboardData && dashboardData.officePhone) || '043-716-2320';
+      if (diffDays <= ghCfg.penalty1Days) {
+        const isP2 = diffDays <= ghCfg.penalty2Days;
+        const rate = isP2 ? ghCfg.penalty2Rate : ghCfg.penalty1Rate;
+        const daysLabel = isP2 ? ghCfg.penalty2Days : ghCfg.penalty1Days;
+        const penaltyWon = Math.round(roomFee * rate / 100).toLocaleString('ko-KR');
+        const ok = confirm(
+          `[취소 위약금 안내]\n\n` +
+          `사용일 기준 ${daysLabel}일 이내 취소 시 위약금 ${penaltyWon}원(${rate}%)이 관리비로 부과됩니다.\n` +
+          `정말 취소하시겠습니까?\n\n` +
+          `• [확인]: 예약 취소 (위약금 부과)\n` +
+          `• [취소]: 예약 유지\n\n` +
+          `※ 문의사항은 관리사무소(☎ ${officePhone})로 연락해 주세요.`
+        );
+        if (!ok) return;
+      }
     }
     showLoading(true);
     try {
