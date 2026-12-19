@@ -650,7 +650,7 @@
       <div class="notice" id="gh-rules-notice">
         • <strong>이용요금:</strong> 큰방 <strong>기본 30,000원</strong>(2인 기준, 인원추가 시 1인 5,000원 · 최대 4인) / 작은방 <strong>20,000원</strong><br>
         • <strong>납부방식:</strong> <strong>모든 사용요금 및 취소 위약금은 관리비로 합산 부과</strong> (별도 계좌입금 없음)<br>
-        • <strong>예약제한:</strong> 월 <strong>3회</strong> 이내 (사용일 기준 <strong>5일 이내</strong>는 추가예약 가능 / 추가 필요 시 관리소 문의)<br>
+        • <strong>예약제한:</strong> 월 <strong>3회</strong> 이내 (사용일 기준 <strong>5일 이내</strong>는 추가예약 가능)<br>
         • <strong>예약 가능 기간:</strong> 신청일 기준 <strong>1개월 이내</strong> 날짜만 예약 가능<br>
         • <strong style="color:#dc2626;">일요일·공휴일 안내:</strong> 청소 담당자 휴무(월~토 근무)로 <strong>단독 예약 불가</strong> (전날부터 <strong>연박</strong> 시 예약 가능 / 미청소 이용 희망 시 관리소 별도 연락)<br>
         • <strong>취소·위약금:</strong> <strong>온라인 취소 가능</strong> (<strong>5일 이내 50% · 3일 이내 100%</strong> 관리비 부과 / 문의 ☎ 043-716-2320)
@@ -1366,7 +1366,7 @@
     document.getElementById('gh-rules-notice').innerHTML =
       `• <strong>이용요금:</strong> 큰방 <strong>기본 ${fees['큰방']}</strong>(2인 기준, 인원추가 시 1인 5,000원 · 최대 4인) / 작은방 <strong>${fees['작은방']}</strong><br>` +
       `• <strong>납부방식:</strong> <strong>모든 사용요금 및 취소 위약금은 관리비로 합산 부과</strong> (별도 계좌입금 없음)<br>` +
-      `• <strong>예약제한:</strong> 월 <strong>${ghCfg.monthlyLimitCount}회</strong> 이내 (사용일 기준 <strong>${ghCfg.monthlyLimitDays}일 이내</strong>는 추가예약 가능 / 추가 필요 시 관리소 문의)<br>` +
+      `• <strong>예약제한:</strong> 월 <strong>${ghCfg.monthlyLimitCount}회</strong> 이내 (사용일 기준 <strong>${ghCfg.monthlyLimitDays}일 이내</strong>는 추가예약 가능)<br>` +
       `• <strong>예약 가능 기간:</strong> 신청일 기준 <strong>1개월 이내</strong> 날짜만 예약 가능<br>` +
       `• <strong style="color:#dc2626;">일요일·공휴일 안내:</strong> 청소 담당자 휴무(월~토 근무)로 <strong>단독 예약 불가</strong> (전날부터 <strong>연박</strong> 시 예약 가능 / 미청소 이용 희망 시 관리소 별도 연락)<br>` +
       `• <strong>취소·위약금:</strong> <strong>온라인 취소 가능</strong> (<strong>${ghCfg.penalty1Days}일 이내 ${ghCfg.penalty1Rate}% · ${ghCfg.penalty2Days}일 이내 ${ghCfg.penalty2Rate}%</strong> 관리비 부과 / 문의 ☎ ${officePhone})`;
