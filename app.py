@@ -28,6 +28,6 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-GAS_URL = "https://script.google.com/macros/s/AKfycbwJupTh0lpCUa8HKxvXfYdwQBLldzn7g5BW4LuxqpFLeXqVXMGnIC55EPCKYPVIhOn61A/exec"
+GAS_URL = "https://script.google.com/macros/s/AKfycbzD1Hx1fszhYSMpkQmipV8mp2HEEH7CveD-9k7TIDORXb3NnfVl1CsT1B_g-xlALNiNmA/exec"
 
 components.iframe(GAS_URL, height=1600, scrolling=True)
